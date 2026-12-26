@@ -1,0 +1,2045 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EduClev Go</title>
+<meta name="description" content="EduClev Go: ojek motor, antar makanan, titip-print, dan jasa tenaga warga di Purworejo Bayan, Bogor IPB Dramaga, dan Bogor Kota. Tarif jelas, dianter warga sekitar.">
+<meta name="theme-color" content="#1E40AF">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="EduClev Go">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./vendor/leaflet.min.css">
+<style>
+/* ============ EduClev Go - dasar (token, reset, kerangka, header, tabbar) ============ */
+:root {
+  --biru: #1D4ED8;
+  --biru-tua: #1E40AF;
+  --biru-lembut: #DBEAFE;
+  --kuning: #FACC15;
+  --kuning-tua: #EAB308;
+  --kuning-lembut: #FEF9C3;
+  --bg: #F8FAFC;
+  --kartu: #FFFFFF;
+  --garis: #E2E8F0;
+  --teks: #0F172A;
+  --teks-lunak: #475569;
+  --teks-pudar: #64748B;
+  --merah: #DC2626;
+  --hijau: #15803D;
+  --hijau-lembut: #DCFCE7;
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .06);
+  --shadow-angkat: 0 8px 28px rgba(30, 64, 175, .16);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--bg);
+  color: var(--teks);
+  font-size: 15px;
+  line-height: 1.55;
+  overscroll-behavior-y: none;
+}
+img, svg, canvas { max-width: 100%; height: auto; display: block; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: var(--biru); text-decoration: none; }
+h1, h2, h3, h4 { line-height: 1.25; letter-spacing: -.01em; }
+
+/* Kerangka aplikasi */
+#app { min-height: 100dvh; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; background: var(--bg); box-shadow: 0 0 40px rgba(15,23,42,.07); }
+#viewRoot { flex: 1; padding: 14px 16px 92px; }
+@media (min-width: 640px) { #viewRoot { padding-bottom: 100px; } }
+
+/* Header */
+#appHeader {
+  position: sticky; top: 0; z-index: 50;
+  background: var(--biru-tua); color: #fff;
+  padding: 10px 16px 12px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 2px 10px rgba(30, 64, 175, .25);
+}
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.brand img { width: 34px; height: 34px; border-radius: 9px; background: #fff; padding: 3px; }
+.brand .nama { font-weight: 800; font-size: 17px; line-height: 1.1; white-space: nowrap; }
+.brand .tajuk { font-size: 10.5px; color: #BFDBFE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zonaPick {
+  margin-left: auto; display: flex; align-items: center; gap: 6px;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22);
+  color: #fff; border-radius: 999px; padding: 6px 11px; font-size: 12.5px; font-weight: 600;
+  cursor: pointer; max-width: 46%;
+}
+.zonaPick svg { flex: none; width: 14px; height: 14px; }
+.zonaPick .znama { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zonaPick.kuning { background: var(--kuning); border-color: var(--kuning-tua); color: #422006; }
+
+/* Tab bawah */
+#tabBar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 560px; z-index: 60;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  background: #fff; border-top: 1px solid var(--garis);
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+#tabBar button {
+  background: none; border: 0; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font-size: 10px; font-weight: 600; color: var(--teks-pudar);
+  padding: 5px 2px; border-radius: 10px;
+}
+#tabBar button svg { width: 21px; height: 21px; }
+#tabBar button.aktif { color: var(--biru); }
+#tabBar button.aktif svg { transform: translateY(-1px); }
+
+/* Utilitas */
+.sect { margin-top: 18px; }
+.sect-judul { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.sect-judul h2 { font-size: 16px; font-weight: 800; }
+.sect-judul .petunjuk { font-size: 11.5px; color: var(--teks-pudar); }
+.blok { background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--radius); box-shadow: var(--shadow); }
+.pad { padding: 14px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.kiri { margin-right: auto; }
+.muted { color: var(--teks-pudar); }
+.kecil { font-size: 12px; }
+.tebal { font-weight: 700; }
+.pusat { text-align: center; }
+.mt1 { margin-top: 6px; } .mt2 { margin-top: 12px; } .mt3 { margin-top: 18px; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.pill.biru { background: var(--biru-lembut); color: var(--biru-tua); }
+.pill.kuning { background: var(--kuning-lembut); color: #854D0E; }
+.pill.hijau { background: var(--hijau-lembut); color: var(--hijau); }
+.pill.merah { background: #FEE2E2; color: #B91C1C; }
+.pill.abu { background: #F1F5F9; color: #475569; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; background: #fff; border: 1px solid var(--garis); border-radius: 999px;
+  padding: 7px 13px; font-size: 12.5px; font-weight: 600; color: var(--teks-lunak); cursor: pointer;
+}
+.chip.aktif { background: var(--biru); border-color: var(--biru); color: #fff; }
+.chip.kuning-aktif { background: var(--kuning); border-color: var(--kuning-tua); color: #422006; }
+
+/* Toast */
+#toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%) translateY(16px); z-index: 90; max-width: 88%;
+  background: var(--teks); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; transition: all .22s ease; box-shadow: var(--shadow-angkat); }
+#toast.tampak { opacity: 1; transform: translateX(-50%) translateY(0); }
+#toast.gagal { background: var(--merah); }
+
+/* ============ EduClev Go - komponen (kartu, form, wizard, modal, tabel) ============ */
+
+/* Kartu sambutan */
+.halo { display: flex; align-items: center; gap: 12px; padding: 14px; }
+.halo .ava { width: 44px; height: 44px; border-radius: 50%; background: var(--biru-lembut); color: var(--biru-tua);
+  display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 16px; flex: none; }
+.halo h1 { font-size: 15.5px; font-weight: 800; }
+.halo p { font-size: 12.5px; color: var(--teks-pudar); }
+
+/* Banner promo EduClev */
+.promoEdu { background: var(--kuning); border: 1px solid var(--kuning-tua); border-radius: var(--radius);
+  padding: 14px; display: flex; gap: 12px; align-items: center; box-shadow: var(--shadow); }
+.promoEdu img { width: 52px; height: 52px; border-radius: 12px; background: #fff; padding: 4px; flex: none; }
+.promoEdu h3 { font-size: 14.5px; font-weight: 800; color: #422006; }
+.promoEdu p { font-size: 12px; color: #713F12; margin-top: 1px; }
+.promoEdu .aksi { margin-left: auto; display: flex; flex-direction: column; gap: 6px; flex: none; }
+
+/* Kartu layanan */
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 360px) { .grid2 { grid-template-columns: 1fr; } }
+.svc {
+  background: var(--kartu); border: 1px solid var(--garis); border-radius: var(--radius);
+  padding: 14px; cursor: pointer; box-shadow: var(--shadow); text-align: left; width: 100%;
+  transition: transform .12s ease, box-shadow .12s ease; display: block;
+}
+.svc:active { transform: scale(.98); }
+.svc .ico { width: 42px; height: 42px; border-radius: 12px; background: var(--biru-lembut); color: var(--biru-tua);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.svc .ico svg { width: 22px; height: 22px; }
+.svc h3 { font-size: 15px; font-weight: 800; }
+.svc .sub { font-size: 11.5px; color: var(--teks-pudar); }
+.svc .mulai { margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--biru); }
+.svc .mulai b { color: var(--teks); }
+.svc.labor .ico { background: var(--kuning-lembut); color: #A16207; }
+
+/* Kartu install PWA */
+.instalPwa { border: 1.5px dashed var(--biru); background: #EFF6FF; }
+.instalPwa p { font-size: 12.5px; color: var(--teks-lunak); margin-top: 4px; }
+
+/* Tombol */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: var(--biru); color: #fff; border: 0; border-radius: 12px;
+  padding: 11px 16px; font-weight: 700; font-size: 14px; cursor: pointer; width: 100%;
+}
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn.sec { background: var(--biru-lembut); color: var(--biru-tua); }
+.btn.kuning { background: var(--kuning); color: #422006; }
+.btn.wa { background: #16A34A; }
+.btn.bahaya { background: #FEE2E2; color: #B91C1C; }
+.btn.bebas { background: transparent; color: var(--biru); border: 1.5px solid var(--garis); }
+.btn.sedang { width: auto; padding: 8px 14px; font-size: 13px; }
+.btn.kecil { width: auto; padding: 6px 12px; font-size: 12px; border-radius: 10px; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+.btn.kecil svg { width: 14px; height: 14px; }
+.tautanIco { display: block; }
+.tautanIco svg { width: 30px; height: 30px; margin: 0 auto; }
+
+/* Form */
+.field { margin-top: 12px; }
+.field label { display: block; font-size: 12.5px; font-weight: 700; color: var(--teks-lunak); margin-bottom: 5px; }
+.field input, .field select, .field textarea {
+  width: 100%; background: #fff; border: 1.5px solid var(--garis); border-radius: 12px;
+  padding: 11px 13px; font-size: 14px; outline: none;
+}
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--biru); box-shadow: 0 0 0 3px rgba(29,78,216,.12); }
+.field textarea { min-height: 84px; resize: vertical; }
+.field .ket { font-size: 11.5px; color: var(--teks-pudar); margin-top: 4px; }
+.dua { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Tabel tarif */
+.tabelWrap { overflow-x: auto; border-radius: 14px; border: 1px solid var(--garis); background: #fff; }
+table.tabel { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 430px; }
+table.tabel th { background: #F1F5F9; text-align: left; font-weight: 700; padding: 9px 12px; border-bottom: 1px solid var(--garis); white-space: nowrap; }
+table.tabel td { padding: 9px 12px; border-bottom: 1px solid var(--garis); vertical-align: top; }
+table.tabel tr:last-child td { border-bottom: 0; }
+table.tabel td.mono, .mono { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Kalkulator */
+.simu { display: flex; gap: 10px; align-items: flex-end; }
+.simu .field { margin-top: 0; flex: 1; }
+.hasilSimu { margin-top: 12px; background: #EFF6FF; border-radius: 12px; padding: 12px 14px; font-size: 13px; }
+.hasilSimu .total { font-size: 21px; font-weight: 800; color: var(--biru-tua); }
+
+/* Langkah alur QRIS */
+.alur { counter-reset: langkah; }
+.alur li { counter-increment: langkah; list-style: none; display: flex; gap: 12px; padding: 9px 0; align-items: flex-start; }
+.alur li::before {
+  content: counter(langkah); flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--biru); color: #fff; font-weight: 800; font-size: 12.5px;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.alur li p { font-size: 13px; color: var(--teks-lunak); }
+.alur li b { color: var(--teks); }
+
+/* FAQ */
+.faq details { border-bottom: 1px solid var(--garis); padding: 2px 0; }
+.faq details:last-child { border-bottom: 0; }
+.faq summary { cursor: pointer; font-weight: 700; font-size: 13.5px; padding: 10px 2px; list-style: none; display: flex; justify-content: space-between; gap: 8px; }
+.faq summary::after { content: '+'; font-weight: 800; color: var(--biru); }
+.faq details[open] summary::after { content: '−'; }
+.faq details p { font-size: 13px; color: var(--teks-lunak); padding: 0 2px 12px; }
+
+/* Kartu order di Aktivitas */
+.cardOrder { padding: 13px 14px; margin-bottom: 10px; cursor: pointer; }
+.cardOrder .atas { display: flex; align-items: center; gap: 8px; }
+.cardOrder .id { font-size: 12px; font-weight: 800; color: var(--biru-tua); letter-spacing: .02em; }
+.cardOrder .rute { font-size: 13px; margin-top: 6px; color: var(--teks-lunak); display: flex; gap: 6px; align-items: center; }
+.cardOrder .rute b { color: var(--teks); font-weight: 600; }
+.cardOrder .bawah { display: flex; align-items: center; margin-top: 8px; }
+.ruteIco { width: 14px; height: 14px; flex: none; color: var(--teks-pudar); }
+.cardOrder .rute svg { width: 15px; height: 15px; flex: none; color: var(--teks-pudar); }
+.instalPwa .row svg { width: 18px; height: 18px; flex: none; }
+.blok a svg { width: 30px; height: 30px; margin: 0 auto; }
+
+/* Timeline status */
+.timeline { list-style: none; }
+.timeline li { display: flex; gap: 12px; position: relative; padding-bottom: 16px; }
+.timeline li:last-child { padding-bottom: 2px; }
+.timeline li::before { content: ''; position: absolute; left: 11px; top: 24px; bottom: 2px; width: 2px; background: var(--garis); }
+.timeline li:last-child::before { display: none; }
+.timeline .dot { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--garis); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #94A3B8; }
+.timeline li.done .dot { background: var(--biru); color: #fff; }
+.timeline li.now .dot { background: var(--kuning); color: #422006; box-shadow: 0 0 0 4px var(--kuning-lembut); }
+.timeline .isi b { font-size: 13px; display: block; }
+.timeline .isi span { font-size: 11.5px; color: var(--teks-pudar); }
+
+/* Rincian tarif order */
+.rincian { border: 1px dashed var(--garis); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+.rincian .baris { display: flex; justify-content: space-between; padding: 3px 0; }
+.rincian .total { border-top: 1px solid var(--garis); margin-top: 6px; padding-top: 8px; font-weight: 800; font-size: 15px; }
+.rincian .total b { color: var(--biru-tua); }
+
+/* Rating bintang */
+.bintang { display: flex; gap: 4px; }
+.bintang button { background: none; border: 0; cursor: pointer; font-size: 26px; line-height: 1; color: #CBD5E1; }
+.bintang button.on { color: var(--kuning-tua); }
+
+/* Wizard */
+#wizardRoot { position: fixed; inset: 0; z-index: 70; background: var(--bg); display: flex; flex-direction: column; }
+#wizardRoot .wizTop { background: var(--biru-tua); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px; }
+#wizardRoot .wizTop .jd { font-weight: 800; font-size: 15px; }
+#wizardRoot .wizTop .langkah { font-size: 11.5px; color: #BFDBFE; }
+#wizardRoot .wizTop .tutup { margin-left: auto; background: rgba(255,255,255,.14); border: 0; color: #fff; width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 800; }
+.progres { display: flex; gap: 5px; padding: 10px 16px 0; }
+.progres i { flex: 1; height: 4px; border-radius: 99px; background: var(--garis); }
+.progres i.on { background: var(--biru); }
+.wizBody { flex: 1; overflow-y: auto; padding: 16px; max-width: 560px; margin: 0 auto; width: 100%; }
+.wizFoot { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--garis); background: #fff; display: flex; gap: 10px; max-width: 560px; margin: 0 auto; width: 100%; }
+
+/* Kartu pilih layanan wizard */
+.pilihSvc { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pilihSvc .svc.pilih { border-width: 2px; border-color: var(--biru); background: #EFF6FF; }
+
+/* Lokasi & peta */
+.mapBox { height: 240px; border-radius: 14px; border: 1px solid var(--garis); overflow: hidden; position: relative; z-index: 0; }
+.mapBox.aktif { border: 2px solid var(--kuning-tua); }
+.leaflet-container { font: inherit; }
+.locCard { border: 1.5px solid var(--garis); border-radius: 14px; padding: 11px 12px; margin-bottom: 10px; background: #fff; }
+.locCard.pilih { border-color: var(--kuning-tua); background: var(--kuning-lembut); }
+.locCard .atas { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 12.5px; }
+.locCard .titik { width: 22px; height: 22px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; flex: none; }
+.locCard .titik.a { background: var(--biru); }
+.locCard .titik.b { background: var(--kuning-tua); }
+.locCard input { width: 100%; border: 0; outline: none; font-size: 13.5px; margin-top: 7px; background: transparent; }
+.locCard .tool { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.miniBtn { background: #fff; border: 1px solid var(--garis); border-radius: 999px; padding: 5px 11px; font-size: 11.5px; font-weight: 700; color: var(--teks-lunak); cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.miniBtn svg { width: 12px; height: 12px; }
+.miniBtn.on { background: var(--biru); border-color: var(--biru); color: #fff; }
+.zonaBadge { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--biru-lembut); color: var(--biru-tua); }
+.zonaBadge.lain { background: var(--kuning-lembut); color: #854D0E; }
+.zonaBadge.luar { background: #F1F5F9; color: #64748B; }
+.boxTarif { background: var(--biru-tua); color: #fff; border-radius: 14px; padding: 13px 15px; margin-top: 12px; }
+.boxTarif .atas { font-size: 11.5px; color: #BFDBFE; font-weight: 600; }
+.boxTarif .angka { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
+.boxTarif .det { font-size: 11.5px; color: #DBEAFE; margin-top: 3px; }
+.boxTarif .sumber { display: inline-flex; gap: 5px; align-items: center; margin-top: 7px; font-size: 10.5px; background: rgba(255,255,255,.14); padding: 3px 9px; border-radius: 99px; }
+
+/* Jadwal */
+.radio2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.radio2 button { border: 1.5px solid var(--garis); background: #fff; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 13.5px; cursor: pointer; color: var(--teks-lunak); }
+.radio2 button.on { border-color: var(--biru); background: #EFF6FF; color: var(--biru-tua); }
+.sliderJam input[type=range] { width: 100%; accent-color: var(--biru); }
+.catatCepat { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
+
+/* Ringkasan */
+.sumBaris { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; }
+.sumBaris .k { color: var(--teks-pudar); }
+.sumBaris .v { font-weight: 600; text-align: right; }
+.qrisBox { background: #EFF6FF; border: 1px dashed var(--biru); border-radius: 12px; padding: 12px; font-size: 12.5px; color: var(--teks-lunak); }
+.qrisBox b { color: var(--teks); }
+.qrisImg { max-width: 200px; margin: 10px auto 0; border-radius: 10px; border: 1px solid var(--garis); }
+
+/* Modal */
+#modalRoot { position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, .5); display: flex; align-items: flex-end; justify-content: center; }
+#modalRoot .lembar {
+  background: #fff; width: 100%; max-width: 560px; max-height: 88dvh; overflow-y: auto;
+  border-radius: 20px 20px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  #modalRoot { align-items: center; }
+  #modalRoot .lembar { border-radius: 20px; }
+}
+#modalRoot .modalTop { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+#modalRoot .modalTop h3 { font-size: 16px; font-weight: 800; }
+#modalRoot .modalTop .tutup { margin-left: auto; background: #F1F5F9; border: 0; width: 32px; height: 32px; border-radius: 10px; cursor: pointer; font-weight: 800; color: var(--teks-lunak); }
+
+/* Panel mitra & admin */
+.mitraStat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.mitraStat .isi { background: #F1F5F9; border-radius: 12px; padding: 10px 6px; }
+.mitraStat .isi b { display: block; font-size: 15px; color: var(--biru-tua); }
+.mitraStat .isi span { font-size: 10.5px; color: var(--teks-pudar); }
+.orderMitra { border: 1px solid var(--garis); border-radius: 14px; padding: 12px; margin-bottom: 10px; background: #fff; }
+.orderMitra .atas { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.aksiMitra { display: flex; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
+.adminList { font-size: 12.5px; }
+.adminList .baris { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--garis); }
+.adminList .baris:last-child { border-bottom: 0; }
+
+/* Daftar titik populer */
+.populer { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.populer::-webkit-scrollbar { display: none; }
+.populer .tPoint {
+  flex: none; width: 168px; background: #fff; border: 1px solid var(--garis); border-radius: 14px;
+  padding: 11px 12px; cursor: pointer; box-shadow: var(--shadow); text-align: left;
+}
+.populer .tPoint b { font-size: 12.5px; display: block; }
+.populer .tPoint span { font-size: 10.5px; color: var(--teks-pudar); }
+
+/* Kosong */
+.kosong { text-align: center; padding: 30px 16px; color: var(--teks-pudar); }
+.kosong svg { width: 42px; height: 42px; margin: 0 auto 10px; color: #CBD5E1; }
+.kosong b { color: var(--teks); display: block; margin-bottom: 3px; }
+
+/* Jam operasional */
+.jamZona { display: grid; gap: 8px; }
+.jamZona .baris { display: flex; justify-content: space-between; gap: 8px; background: #F1F5F9; border-radius: 10px; padding: 9px 12px; font-size: 12.5px; }
+
+/* Beritahu demo mode */
+.demoBar { background: var(--kuning-lembut); border: 1px solid var(--kuning-tua); color: #854D0E; font-size: 11.5px; font-weight: 600; border-radius: 10px; padding: 8px 11px; margin-bottom: 12px; }
+
+/* Gulir halus */
+.wizBody, .lembar { scrollbar-width: thin; }
+
+</style>
+</head>
+<body>
+  <div id="app">
+    <header id="appHeader">
+      <div class="brand">
+        <img src="./icons/icon-192.png" alt="Logo EduClev" id="logoTop">
+        <div>
+          <div class="nama">EduClev Go</div>
+          <div class="tajuk">Ojek, jajan & titipan</div>
+        </div>
+      </div>
+      <button class="zonaPick" id="btnZona" type="button" aria-label="Ganti zona layanan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span class="znama" id="lblZona">Purworejo</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+    </header>
+
+    <main id="viewRoot" aria-live="polite"></main>
+
+    <nav id="tabBar" aria-label="Menu utama">
+      <button data-tab="home" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 21V12h6v9"/></svg>
+        Beranda
+      </button>
+      <button data-tab="activity" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Aktivitas
+      </button>
+      <button data-tab="tarif" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+        Tarif
+      </button>
+      <button data-tab="bantuan" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.9 2.9 0 0 1 5.6 1c0 1.8-2.8 2.2-2.8 3.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>
+        Bantuan
+      </button>
+      <button data-tab="akun" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.5-3.5 4-5 7-5s5.5 1.5 7 5"/></svg>
+        Akun
+      </button>
+    </nav>
+  </div>
+
+  <div id="wizardRoot" hidden></div>
+  <div id="modalRoot" hidden></div>
+  <div id="toast" role="status"></div>
+
+  <script src="./vendor/leaflet.min.js"></script>
+  <script>
+  // Fallback CDN bila file vendor lokal tidak ikut ter-upload
+  if (typeof window.L === 'undefined') {
+    document.write('<scr' + 'ipt src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"><\/scr' + 'ipt>');
+  }
+  </script>
+  <script>
+/* ============================================================
+   EduClev Go — inti: konfigurasi, state, util, API ke GAS, router
+   ============================================================ */
+'use strict';
+
+/* ---- Konfigurasi aplikasi (boleh diubah lewat Akun > Pengaturan) ---- */
+const APP_CONFIG = {
+  // URL Web App Google Apps Script — layar pengaturan tersembunyi: buka <URL app>#pengaturan atau ketuk judul "Akun" 5x cepat.
+  gasUrl: 'https://script.google.com/macros/s/AKfycbx9vP8WQyftbLXz94smDN8RfDymGID8ZCS1Ci3Auaimm80DrMYEUNlDM_QYb9lCdyU/exec',
+  // Nomor WA admin (format 62…) — GANTI dengan nomor admin yang benar sebelum dipakai publik.
+  adminWa: '6287830448269',
+  // Akun Instagram EduClev — GANTI sesuai akun resmi.
+  instagram: 'https://www.instagram.com/educationclever',
+  // Tautan situs bimbel EduClev (banner promo).
+  educlevSite: 'https://educlev.vercel.app/',
+  // Gambar QRIS admin — tertanam langsung sebagai file qris.jpg di samping index.html (tanpa link).
+  qrisImageUrl: './qris.jpg',
+  appVersion: '1.3.1'
+};
+
+/* ---- Zona layanan (koordinat terverifikasi OSM/Wikipedia) ---- */
+const ZONA = {
+  pwr_bayan: {
+    id: 'pwr_bayan', nama: 'Purworejo - Bayan', singkat: 'Purworejo',
+    desk: 'Pogung Juru Tengah, Kec. Bayan & sekitarnya',
+    pusat: { lat: -7.77073, lng: 109.92421 }, jam: '06.00–22.00 WIB'
+  },
+  bgr_ipb: {
+    id: 'bgr_ipb', nama: 'Bogor - IPB Dramaga', singkat: 'IPB Dramaga',
+    desk: 'Asrama PPKU, kampus, Bara, Cangkurawok, Bubulak',
+    pusat: { lat: -6.55546, lng: 106.73229 }, jam: '05.00–23.00 WIB'
+  },
+  bgr_kota: {
+    id: 'bgr_kota', nama: 'Bogor - Kota', singkat: 'Bogor Kota',
+    desk: 'Stasiun Bogor, Tugu Kujang, Suryakencana',
+    pusat: { lat: -6.59408, lng: 106.79082 }, jam: '08.00–22.00 WIB'
+  }
+};
+
+/* ---- Titik populer per zona (bisa dioverride dari sheet Titik_Populer) ---- */
+const TITIK_POPULER = {
+  pwr_bayan: [
+    { nama: 'Pogung Juru Tengah', ket: 'Desa / acuan utama', lat: -7.77073, lng: 109.92421 },
+    { nama: 'Kecamatan Bayan (pusat desa)', ket: 'estimasi pusat Bayan', lat: -7.71974, lng: 109.93306 },
+    { nama: 'Alun-alun Purworejo', ket: 'pusat kota', lat: -7.71313, lng: 110.00901 },
+    { nama: 'Stasiun Kutoarjo', ket: 'stasiun kereta', lat: -7.72389, lng: 109.90944 }
+  ],
+  bgr_ipb: [
+    { nama: 'Asrama PPKU IPB', ket: 'asrama mahasiswa', lat: -6.55546, lng: 106.73229 },
+    { nama: 'Kampus IPB Dramaga', ket: 'titik kampus', lat: -6.55406, lng: 106.72342 },
+    { nama: 'Gang Bara (Babakan Raya)', ket: 'area kos, sisi selatan kampus', lat: -6.56133, lng: 106.73294 },
+    { nama: 'Cangkurawok', ket: 'desa / Jl. Cangkurawok', lat: -6.56197, lng: 106.73199 },
+    { nama: 'Terminal Bubulak', ket: 'terminal angkot', lat: -6.56978, lng: 106.75469 },
+    { nama: 'Babakan Dramaga', ket: 'kelurahan', lat: -6.55674, lng: 106.72560 }
+  ],
+  bgr_kota: [
+    { nama: 'Stasiun Bogor', ket: 'stasiun kereta', lat: -6.59408, lng: 106.79082 },
+    { nama: 'Tugu Kujang', ket: 'ikon kota', lat: -6.60140, lng: 106.80513 },
+    { nama: 'Jl. Suryakencana', ket: 'kuliner asinan & soto', lat: -6.60682, lng: 106.80139 },
+    { nama: 'Alun-alun & Kebun Raya', ket: 'gerbang selatan KRB', lat: -6.59510, lng: 106.79141 }
+  ]
+};
+
+/* ---- Layanan & tarif (rumus eksak; validasi ulang di GAS saat createOrder) ---- */
+const LAYANAN = {
+  ride: {
+    id: 'ride', nama: 'Gandeng', sub: 'Ojek Motor', ikon: 'moto',
+    dasar: 6000, perKm: 1600, dasarKm: 2, adminPct: 10,
+    desk: 'Diamplok, dianter sampai depan pintu.'
+  },
+  food: {
+    id: 'food', nama: 'Tumbas', sub: 'Makanan & Jajan', ikon: 'nasgor',
+    dasar: 5000, perKm: 1600, dasarKm: 2, adminPct: 10, talangan: true,
+    desk: 'Laper? Paling tumbasin jajan & makan.'
+  },
+  send: {
+    id: 'send', nama: 'Anter', sub: 'Barang, Print & Titip', ikon: 'kardus',
+    dasar: 5000, perKm: 1600, dasarKm: 2, adminPct: 10, talangan: true,
+    desk: 'Paket, dokumen, laundry, jastip minimarket & apotek.'
+  },
+  labor: {
+    id: 'labor', nama: 'Gawei', sub: 'Jasa Tenaga', ikon: 'sapu',
+    perJam: 30000, minJam: 1, adminPct: 10, talangan: false,
+    desk: 'Bersih kos/rumah & angkut ringan. Alat dari pemesan.'
+  }
+};
+
+const STATUS_ORDER = {
+  menunggu_pembayaran: { t: 'Menunggu QRIS', p: 'abu' },
+  dibayar: { t: 'Dibayar — cari mitra', p: 'kuning' },
+  diproses: { t: 'Mitra mengambil', p: 'biru' },
+  menuju: { t: 'Mitra menuju', p: 'biru' },
+  selesai: { t: 'Selesai', p: 'hijau' },
+  dibatalkan: { t: 'Dibatalkan', p: 'merah' }
+};
+
+/* ---- State ---- */
+const S = {
+  tab: 'home',
+  zona: localStorage.getItem('eg_zona') || 'pwr_bayan',
+  user: JSON.parse(localStorage.getItem('eg_user') || 'null'),
+  orders: JSON.parse(localStorage.getItem('eg_orders_cache') || '[]'),
+  configRemote: null,
+  deferPrompt: null,
+  instDis: localStorage.getItem('eg_inst_dismiss') === '1',
+  waTiada: !/Mobi|Android/i.test(navigator.userAgent)
+};
+
+/* ---- Simpan state kecil ---- */
+function simpanUser() { localStorage.setItem('eg_user', JSON.stringify(S.user)); }
+function simpanOrders() { localStorage.setItem('eg_orders_cache', JSON.stringify(S.orders)); }
+function simpanZona() { localStorage.setItem('eg_zona', S.zona); }
+function simpanConfig() { localStorage.setItem('eg_config', JSON.stringify(APP_CONFIG)); }
+
+/* ---- Util umum ---- */
+const $ = (sel, el) => (el || document).querySelector(sel);
+const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rp = (n) => 'Rp' + Math.round(n).toLocaleString('id-ID');
+const TANGGAL_OPSI = { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' };
+const fmtTgl = (iso) => { try { return new Date(iso).toLocaleString('id-ID', TANGGAL_OPSI); } catch (e) { return iso || '-'; } };
+
+function toast(msg, gagal) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'tampak' + (gagal ? ' gagal' : '');
+  clearTimeout(t._tm);
+  t._tm = setTimeout(() => { t.className = ''; }, 2600);
+}
+
+function bintangHtml(n) {
+  let h = '';
+  for (let i = 1; i <= 5; i++) h += `<span style="color:${i <= n ? '#EAB308' : '#CBD5E1'}">★</span>`;
+  return h;
+}
+
+/* ---- Geometri & tarif ---- */
+function haversine(a, b) {
+  const R = 6371, rad = (d) => d * Math.PI / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+const FAKTOR_JALAN = 1.35; // fallback bila OSRM gagal
+
+function deteksiZona(pt) {
+  let best = null, bestD = Infinity;
+  for (const z of Object.values(ZONA)) {
+    const d = haversine(pt, z.pusat);
+    if (d < bestD) { bestD = d; best = z; }
+  }
+  return { zona: best.id, jarak: bestD, label: best.singkat, luar: bestD > 8 };
+}
+
+function tarifRideFoodSend(l, km) {
+  const dasar = l.dasar;
+  const kmLanjut = Math.max(0, km - l.dasarKm);
+  const lanjut = l.perKm * kmLanjut;
+  return { dasar, lanjut, total: Math.round(dasar + lanjut), kmLanjut };
+}
+
+function hitungTarif(layananId, km, jam) {
+  const l = LAYANAN[layananId];
+  if (!l) return null;
+  if (layananId === 'labor') {
+    const jamX = Math.max(l.minJam, Math.round(jam || l.minJam));
+    return { layanan: l, jenis: 'jam', jam: jamX, dasar: 0, lanjut: 0, total: l.perJam * jamX };
+  }
+  const t = tarifRideFoodSend(l, km);
+  return { layanan: l, jenis: 'km', km, ...t };
+}
+
+function potonganAdmin(tarif, pct) {
+  const admin = tarif * pct / 100;
+  return { admin, mitra: tarif - admin };
+}
+
+/* ---- API ke Google Apps Script ---- */
+function gasUrl() { return (APP_CONFIG.gasUrl || '').trim(); }
+
+async function api(action, payload) {
+  const url = gasUrl();
+  if (!url) throw new Error('Belum sambung backend — buka aplikasi dengan #pengaturan di akhir URL.');
+  const ctrl = new AbortController();
+  const tmr = setTimeout(() => ctrl.abort(), 20000); // jangan biarkan pengguna menggantung selamanya
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action }, payload || {})),
+      signal: ctrl.signal
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Gagal memproses di server.');
+    return data;
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw new Error('Server lambat merespons (Apps Script kadang dingin). Coba lagi sebentar ya.');
+    throw e;
+  } finally { clearTimeout(tmr); }
+}
+
+/* Versi tanpa sesi (register/login/config) boleh dibungkus try sendiri. */
+
+/* ---- Modal sederhana ---- */
+function bukaModal(html, opts) {
+  const root = $('#modalRoot');
+  root.innerHTML = `<div class="lembar" role="dialog" aria-modal="true">${html}</div>`;
+  root.hidden = false;
+  root.onclick = (e) => { if (e.target === root && !(opts && opts.kunci)) tutupModal(); };
+  $$('.tutup', root).forEach((b) => b.addEventListener('click', tutupModal));
+}
+function tutupModal() { const root = $('#modalRoot'); root.hidden = true; root.innerHTML = ''; }
+function modalTop(judul) {
+  return `<div class="modalTop"><h3>${esc(judul)}</h3><button class="tutup" type="button" aria-label="Tutup">✕</button></div>`;
+}
+
+/* ---- Pemilih zona ---- */
+function pilihZona() {
+  const items = Object.values(ZONA).map((z) => `
+    <button class="chip ${z.id === S.zona ? 'kuning-aktif' : ''}" data-z="${z.id}" type="button"
+      style="width:100%;justify-content:flex-start;border-radius:14px;text-align:left;display:block">
+      <b>${esc(z.nama)}</b><br><span class="kecil muted">${esc(z.desk)}</span>
+    </button>`).join('');
+  bukaModal(`${modalTop('Pilih zona layanan')}
+    <p class="kecil muted" style="margin-bottom:10px">Titik jemput boleh lintas zona — tarif tetap dihitung dari jarak koordinat asli.</p>
+    <div class="jamZona">${items}</div>`);
+  $$('#modalRoot [data-z]').forEach((b) => b.addEventListener('click', () => {
+    S.zona = b.dataset.z; simpanZona(); tutupModal(); terapkanZona(); render();
+  }));
+}
+
+function terapkanZona() {
+  const z = ZONA[S.zona];
+  $('#lblZona').textContent = z.singkat;
+  $('#btnZona').classList.toggle('kuning', S.zona !== 'pwr_bayan');
+}
+
+/* ---- Router tab ---- */
+function pindahTab(tab) {
+  S.tab = tab;
+  $$('#tabBar button').forEach((b) => b.classList.toggle('aktif', b.dataset.tab === tab));
+  render();
+  if (tab === 'activity' && sudahLogin()) muatOrders(); // status pesanan selalu segar saat buka Aktivitas
+  window.scrollTo({ top: 0 });
+}
+
+/* ---- Perender per-tab (diisi di berkas lain) ---- */
+let renderHome, renderActivity, renderTarif, renderBantuan, renderAkun;
+function render() {
+  const r = $('#viewRoot');
+  if (S.tab === 'home') renderHome(r);
+  else if (S.tab === 'activity') renderActivity(r);
+  else if (S.tab === 'tarif') renderTarif(r);
+  else if (S.tab === 'bantuan') renderBantuan(r);
+  else renderAkun(r);
+}
+
+/* ---- SVG ikon ---- */
+const IKON = {
+  moto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="3.4"/><circle cx="18.5" cy="16.5" r="3.4"/><path d="M8.9 16.5h6.2l-2.4-6.3-1.4-2H8"/><path d="M12.7 10.2 14.5 8h3"/><path d="M5.5 16.5 9 8H7"/><path d="m15 5 1 2.5"/></svg>',
+  nasgor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11h16a8 8 0 0 1-16 0Z"/><path d="M8 11c0-3 2-5 4-6 2 1 4 3 4 6"/><path d="M12 5V3.5"/><path d="M9 21h6"/></svg>',
+  kardus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></svg>',
+  sapu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m14 4 6 6"/><path d="m16.5 6.5-8.7 8.7"/><path d="M7 15.2c-1.8 1.3-2.6 3.1-2.7 5.3h8.2c.3-2.6-.5-4.3-2-5.5-1-.8-2.5-.7-3.5.2Z"/></svg>',
+  wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.5 15.3L2 22l4.8-1.4A10 10 0 1 0 12 2Zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .1-1.7-.1a13 13 0 0 1-5.8-4.3c-1-1.3-1.6-2.7-1.5-3.8.1-.7.5-1.4 1-1.8.3-.2.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6c-.2.2-.3.4-.1.7a9.4 9.4 0 0 0 3.9 3.2c.3.1.5.1.7-.1l.8-1c.2-.2.4-.3.6-.2l2 .9c.3.2.5.3.5.5v.3Z"/></svg>',
+  ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+  gps: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>',
+  jam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>',
+  unduh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>'
+};
+
+function ikonSvc(id) { return IKON[(LAYANAN[id] || {}).ikon] || ''; }
+
+/* ---- Link WA dengan template pesan ---- */
+function waLink(pesan, no) {
+  return 'https://wa.me/' + (no || APP_CONFIG.adminWa) + '?text=' + encodeURIComponent(pesan);
+}
+
+/* ---- Normalisasi nilai pengaturan: handle Instagram & gambar QRIS dari Drive ---- */
+function igHandle(v) {
+  const s = String(v || '').replace(/@/g, '').trim();
+  const m = s.match(/instagram\.com\/([^/?#]+)/i);
+  return m ? m[1] : s;
+}
+function qrisSrc() {
+  const u = String(APP_CONFIG.qrisImageUrl || '').trim();
+  const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?[^#]*?id=)([\w-]{20,})/);
+  return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800' : u;
+}
+/* Cadangan kalau qris.jpg lokal gagal dimuat (misal file lupa di-upload): pakai salinan Drive. */
+function qrisCadangan() {
+  return 'https://drive.google.com/thumbnail?id=1mW_k9EGIGSnSf643lyU-edk0kQmFvDxV&sz=w800';
+}
+
+/* ---- PWA install ---- */
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  S.deferPrompt = e;
+  if (S.tab === 'home' && !S.instDis) render();
+});
+window.addEventListener('appinstalled', () => { S.deferPrompt = null; toast('EduClev Go terpasang di layar utama ✓'); });
+
+function iosGuideHtml() {
+  return `${modalTop('Pasang di iPhone / iPad')}
+    <ol class="alur">
+      <li><p>Buka situs ini di <b>Safari</b>.</p></li>
+      <li><p>Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas).</p></li>
+      <li><p>Pilih <b>Tambahkan ke Layar Utama</b>.</p></li>
+      <li><p>Ketuk <b>Tambah</b>. Ikon EduClev Go muncul di layar utama dan terbuka layar penuh.</p></li>
+    </ol>`;
+}
+
+async function cobaInstall() {
+  if (!S.deferPrompt) { bukaModal(iosGuideHtml()); return; }
+  S.deferPrompt.prompt();
+  const pilih = await S.deferPrompt.userChoice;
+  if (pilih && pilih.outcome === 'accepted') toast('Terima kasih, aplikasinya terpasang ✓');
+  S.deferPrompt = null;
+  render();
+}
+
+function registerSW() {
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+}
+
+/* ---- Sinkron konfigurasi dari sheet (best effort, tanpa menimpa pengaturan lokal) ---- */
+async function syncConfig() {
+  if (!gasUrl()) return;
+  try {
+    const d = await api('getConfig');
+    if (d.zona) S.configRemote = d;
+    if (d.kontak && d.kontak.admin_wa) APP_CONFIG.adminWa = String(d.kontak.admin_wa).replace(/\D/g, '');
+    if (d.kontak && d.kontak.instagram) APP_CONFIG.instagram = String(d.kontak.instagram).replace('@', '');
+    if (d.kontak && d.kontak.qris_url) APP_CONFIG.qrisImageUrl = d.kontak.qris_url;
+    if (d.kontak && d.kontak.situs) APP_CONFIG.educlevSite = d.kontak.situs;
+    simpanConfig();
+  } catch (e) { /* diam saja, pakai nilai bawaan */ }
+}
+
+/* ---- Init (ditunda 1 tick agar semua modul view sempat terpasang dulu) ---- */
+function init() {
+  const cfgSimpan = localStorage.getItem('eg_config');
+  if (cfgSimpan) Object.assign(APP_CONFIG, JSON.parse(cfgSimpan), { appVersion: APP_CONFIG.appVersion });
+
+  $$('#tabBar button').forEach((b) => b.addEventListener('click', () => pindahTab(b.dataset.tab)));
+  $('#btnZona').addEventListener('click', pilihZona);
+  terapkanZona();
+
+  const q = new URLSearchParams(location.search);
+  const tabQ = q.get('tab');
+  pindahTab(['home', 'activity', 'tarif', 'bantuan', 'akun'].includes(tabQ) ? tabQ : 'home');
+
+  registerSW();
+  syncConfig().then(() => {
+    if (sudahLogin()) { muatOrders(); sinkronMitra(); } // segarkan status pesanan & mitra dari server
+    render();
+  });
+}
+setTimeout(init, 0);
+
+
+/* ============================================================
+   EduClev Go — sesi & verifikasi WA admin
+   ============================================================ */
+
+function sudahLogin() { return !!(S.user && S.user.token); }
+function sudahVerif() { return sudahLogin() && S.user.status === 'verified'; }
+
+function kartuHaloHtml() {
+  if (!sudahLogin()) {
+    return `<div class="blok halo">
+      <div class="ava">${IKON.pin.replace('<svg', '<svg style="width:20px;height:20px"')}</div>
+      <div class="kiri"><h1>Masuk dulu, yuk</h1><p>Order di sini wajib pakai akun biar pesananmu bisa dilacak.</p></div>
+      <button class="btn sedang" id="btnMasukAtas" type="button">Masuk</button>
+    </div>`;
+  }
+  const u = S.user;
+  const inisial = (u.nama || '?').trim().charAt(0).toUpperCase();
+  const st = u.status === 'verified'
+    ? '<span class="pill hijau">✓ Terverifikasi WA</span>'
+    : '<span class="pill kuning">Menunggu verifikasi</span>';
+  return `<div class="blok halo">
+    <div class="ava">${esc(inisial)}</div>
+    <div class="kiri"><h1>Halo, ${esc(u.nama)}</h1><p>${esc(fmtWa(u.wa))}</p><div class="mt1">${st}</div></div>
+  </div>`;
+}
+
+function fmtWa(w) {
+  const d = String(w || '').replace(/\D/g, '');
+  if (d.length < 8) return d;
+  return '+' + d.slice(0, 2) + ' ' + d.slice(2, -4) + ' ****' + d.slice(-4);
+}
+
+/* ---- Modal masuk / daftar ---- */
+function modalAuth(mode) {
+  mode = mode === 'daftar' ? 'daftar' : 'masuk';
+  const html = `${modalTop(mode === 'daftar' ? 'Buat akun baru' : 'Masuk ke EduClev Go')}
+    ${mode === 'daftar' ? `
+    <div class="field"><label>Nama lengkap</label><input id="regNama" type="text" placeholder="cth: Daffa Faaiz" autocomplete="name"></div>
+    <div class="field"><label>Nomor WhatsApp aktif</label><input id="regWa" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
+    <div class="field"><label>Buat PIN (4–6 angka)</label><input id="regPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>
+    <p class="kecil muted mt1">PIN disimpan di server dalam bentuk hash, bukan teks asli. Jangan pakai tanggal lahir ya.</p>
+    <button class="btn mt2" id="btnReg" type="button">Daftar &amp; minta kode verifikasi</button>
+    <p class="kecil muted pusat mt2">Sudah punya akun? <a href="#" id="swMasuk"><b>Masuk di sini</b></a></p>
+    ` : `
+    <div class="field"><label>Nomor WhatsApp</label><input id="lgWa" type="tel" inputmode="numeric" placeholder="08xxxxxxxxxx" autocomplete="tel"></div>
+    <div class="field"><label>PIN</label><input id="lgPin" type="password" inputmode="numeric" maxlength="6" placeholder="••••"></div>
+    <button class="btn mt2" id="btnLg" type="button">Masuk</button>
+    <p class="kecil muted pusat mt2">Belum punya akun? <a href="#" id="swDaftar"><b>Daftar dulu</b></a></p>
+    `}`;
+  bukaModal(html, { kunci: true });
+
+  const swap = mode === 'daftar' ? $('#swMasuk') : $('#swDaftar');
+  swap.addEventListener('click', (e) => { e.preventDefault(); modalAuth(mode === 'daftar' ? 'masuk' : 'daftar'); });
+
+  if (mode === 'daftar') {
+    $('#btnReg').addEventListener('click', async () => {
+      const nama = $('#regNama').value.trim();
+      const wa = $('#regWa').value.replace(/\D/g, '');
+      const pin = $('#regPin').value.replace(/\D/g, '');
+      if (nama.length < 3) return toast('Nama minimal 3 huruf.', true);
+      if (wa.length < 9) return toast('Nomor WA sepertinya kurang.', true);
+      if (pin.length < 4 || pin.length > 6) return toast('PIN harus 4–6 angka.', true);
+      const btn = $('#btnReg'); btn.disabled = true; btn.textContent = 'Membuat akun…';
+      try {
+        const d = await api('register', { nama, wa, pin, zona: S.zona });
+        S.user = { user_id: d.user_id, nama, wa, status: 'pending_verify' };
+        simpanUser(); tutupModal();
+        modalVerifikasi(d.kirim_wa !== false);
+      } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Daftar & minta kode verifikasi'; }
+    });
+  } else {
+    $('#btnLg').addEventListener('click', async () => {
+      const wa = $('#lgWa').value.replace(/\D/g, '');
+      const pin = $('#lgPin').value.replace(/\D/g, '');
+      if (wa.length < 9 || !pin) return toast('Isi nomor WA dan PIN.', true);
+      const btn = $('#btnLg'); btn.disabled = true; btn.textContent = 'Masuk…';
+      try {
+        const d = await api('login', { wa, pin });
+        if (d.status === 'pending_verify') {
+          S.user = { user_id: d.user_id, nama: d.nama, wa, status: 'pending_verify' };
+          simpanUser(); tutupModal(); modalVerifikasi(true);
+        } else {
+          S.user = { user_id: d.user_id, nama: d.nama, wa, status: 'verified', token: d.token };
+          simpanUser(); tutupModal(); toast('Selamat datang kembali, ' + d.nama + '!'); render();
+          muatOrders();
+        }
+      } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Masuk'; }
+    });
+  }
+}
+
+/* ---- Modal verifikasi kode 6 digit ---- */
+function modalVerifikasi(kirimWa) {
+  const pesan = `Halo Admin EduClev Go, saya ${S.user ? S.user.nama : ''} (${S.user ? S.user.wa : ''}). Mohon kode verifikasi akunnya. Terima kasih.`;
+  bukaModal(`${modalTop('Verifikasi lewat WhatsApp')}
+    <p class="kecil" style="color:var(--teks-lunak)">Untuk menjaga pesanan aman, akun diverifikasi sekali saja oleh admin.</p>
+    <ol class="alur mt2">
+      <li><p>Ketuk tombol di bawah, chat WhatsApp ke admin terbuka dengan pesan siap kirim.</p></li>
+      <li><p>Admin balas <b>kode 6 angka</b>.</p></li>
+      <li><p>Masukkan kodenya di sini. Selesai, akunmu aktif.</p></li>
+    </ol>
+    <div class="field mt2"><label>Kode verifikasi dari admin</label>
+      <input id="vfKode" inputmode="numeric" maxlength="6" placeholder="cth: 408213" style="letter-spacing:.4em;font-weight:800;text-align:center;font-size:18px">
+    </div>
+    <a class="btn wa mt2" href="${waLink(pesan)}" target="_blank" rel="noopener">${IKON.wa} Kirim pesan ke admin</a>
+    <button class="btn mt2" id="btnVf" type="button">Periksa kode</button>
+    <p class="kecil muted pusat mt2">Salah sambung? Nomor admin bisa diperbarui di tab Akun &gt; Pengaturan.</p>`, { kunci: true });
+
+  $('#btnVf').addEventListener('click', async () => {
+    const kode = $('#vfKode').value.replace(/\D/g, '');
+    if (kode.length !== 6) return toast('Kode harus 6 angka.', true);
+    const btn = $('#btnVf'); btn.disabled = true; btn.textContent = 'Memeriksa…';
+    try {
+      const d = await api('verify', { wa: S.user.wa, kode });
+      S.user = { user_id: S.user.user_id, nama: d.nama || S.user.nama, wa: S.user.wa, status: 'verified', token: d.token };
+      simpanUser(); tutupModal(); toast('Akun terverifikasi ✓'); render(); muatOrders();
+    } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Periksa kode'; }
+  });
+}
+
+/* ---- Cek sebelum memesan ---- */
+function jagaMasuk(tindakan) {
+  if (!sudahLogin()) { modalAuth('masuk'); toast('Masuk dulu ya sebelum ' + tindakan + '.', true); return false; }
+  if (!sudahVerif()) { modalVerifikasi(true); toast('Akunmu belum diverifikasi WA.', true); return false; }
+  return true;
+}
+
+/* ---- Muat order milik pengguna (server = sumber kebenaran) ---- */
+let _muatOrdersJalan = false;
+async function muatOrders() {
+  if (!sudahLogin() || _muatOrdersJalan) return;
+  _muatOrdersJalan = true;
+  try {
+    const d = await api('getOrders', { token: S.user.token });
+    S.orders = d.orders || []; simpanOrders();
+    if (S.tab === 'activity') render();
+  } catch (e) { /* offline: pakai cache */ }
+  finally { _muatOrdersJalan = false; }
+}
+
+function keluar() {
+  S.user = null; localStorage.removeItem('eg_user');
+  toast('Sudah keluar. Sampai jumpa!');
+  render();
+}
+
+
+/* ============================================================
+   EduClev Go — Tab Beranda, Tarif, Bantuan
+   ============================================================ */
+
+/* ================= BERANDA ================= */
+renderHome = function (r) {
+  const z = ZONA[S.zona];
+  const titik = (S.configRemote && S.configRemote.titik && S.configRemote.titik[S.zona]) || TITIK_POPULER[S.zona];
+  const izin = !S.instDis && (!S.waTiada || !S.deferPrompt);
+
+  r.innerHTML = `
+    ${kartuHaloHtml()}
+    ${!gasUrl() ? `<div class="demoBar mt2">Mode contoh, backend belum disambung. Simulasi tampilan tetap jalan; pesanan belum tersimpan.</div>` : ''}
+
+    <div class="sect">
+      <div class="promoEdu">
+        <img src="./icons/icon-192.png" alt="EduClev">
+        <div>
+          <h3>Bimbel EduClev</h3>
+          <p>Teman Belajar, Jadi Pintar. Kelas, tryout &amp; konsultasi, sekalian sambil nunggu mitra datang.</p>
+        </div>
+        <div class="aksi">
+          <a class="btn kecil" style="background:#fff;color:#422006" href="${APP_CONFIG.educlevSite || '#'}" target="https://educlev.vercel.app/" rel="noopener">Situsnya</a>
+          <a class="btn kecil wa" href="${waLink('Halo kak, saya mau tanya program bimbel EduClev.')}" target="https://wa.me/6287830448269" rel="noopener">Tanya WA</a>
+        </div>
+      </div>
+    </div>
+
+    ${S.deferPrompt || S.waTiada ? `
+    <div class="sect">
+      <div class="blok pad instalPwa">
+        <div class="row"><b class="kiri">${IKON.unduh} Pasang EduClev Go</b>
+          <button class="btn kecil" id="btnInstal" type="button">Pasang</button>
+          <button class="miniBtn" id="btnInstalTutup" type="button">Sembunyikan</button></div>
+        <p>Biar gampang dibuka dari layar utama dan tetap bisa dilihat walau sinyal lagi lemah.</p>
+      </div>
+    </div>` : ''}
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Mau dibantu apa hari ini?</h2><span class="petunjuk">${esc(z.nama)}</span></div>
+      <div class="grid2">
+        ${Object.values(LAYANAN).map((l) => `
+        <button class="svc ${l.id === 'labor' ? 'labor' : ''}" data-svc="${l.id}" type="button">
+          <span class="ico">${ikonSvc(l.id)}</span>
+          <h3>${esc(l.nama)}</h3>
+          <div class="sub">${esc(l.sub)}</div>
+          <div class="mulai">${l.id === 'labor' ? 'mulai ' + rp(l.perJam) + '/jam' : 'mulai ' + rp(l.dasar) + '<span class="muted"> + km</span>'}</div>
+        </button>`).join('')}
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Rute populer ${esc(z.singkat)}</h2></div>
+      <div class="populer">
+        ${titik.map((t) => `
+        <button class="tPoint" data-lat="${t.lat}" data-lng="${t.lng}" type="button">
+          <b>${esc(t.nama)}</b><span>${esc(t.ket)}</span>
+        </button>`).join('')}
+      </div>
+      <p class="kecil muted mt1">Ketuk titik untuk mulai order dengan tujuan terisi otomatis.</p>
+    </div>
+
+    <div class="sect">
+      <div class="blok pad" style="background:#EFF6FF;border-color:#BFDBFE">
+        <b class="kecil" style="color:var(--biru-tua)">Kenapa di sini tarifnya jujur?</b>
+        <p class="kecil muted mt1">Yang kamu bayar adalah ongkir sesuai rumus + talangan belanja sesuai nota. Nggak ada markup siluman.</p>
+        <div class="mt2"><a href="#" id="linkTarif" class="kecil tebal">Lihat rincian tarif lengkap →</a></div>
+      </div>
+    </div>`;
+  const dismiss = $('#btnInstalTutup');
+  if (dismiss) dismiss.addEventListener('click', () => { S.instDis = true; localStorage.setItem('eg_inst_dismiss', '1'); render(); });
+  const inst = $('#btnInstal');
+  if (inst) inst.addEventListener('click', cobaInstall);
+  $('#linkTarif').addEventListener('click', (e) => { e.preventDefault(); pindahTab('tarif'); });
+  $$('#viewRoot [data-svc]').forEach((b) => b.addEventListener('click', () => {
+    if (jagaMasuk('memesan')) mulaiWizard(b.dataset.svc);
+  }));
+  $$('#viewRoot .tPoint').forEach((b) => b.addEventListener('click', () => {
+    if (!jagaMasuk('memesan')) return;
+    mulaiWizard(null, { tujuan: { lat: +b.dataset.lat, lng: +b.dataset.lng, alamat: $('b', b).textContent } });
+  }));
+  const mA = $('#btnMasukAtas');
+  if (mA) mA.addEventListener('click', () => modalAuth('masuk'));
+};
+
+/* ================= TARIF ================= */
+renderTarif = function (r) {
+  const baris = (l) => l.id === 'labor'
+    ? `<tr><td><b>${esc(l.nama)}</b><br><span class="muted kecil">${esc(l.sub)}</span></td>
+        <td class="mono">${rp(l.perJam)}<span class="muted">/jam</span></td>
+        <td class="mono">min. ${l.minJam} jam</td>
+        <td class="mono">Admin ${l.adminPct}%<br>Mitra ${100 - l.adminPct}%</td></tr>`
+    : `<tr><td><b>${esc(l.nama)}</b><br><span class="muted kecil">${esc(l.sub)}</span></td>
+        <td class="mono">${rp(l.dasar)}<br><span class="muted kecil">0–${l.dasarKm} km</span></td>
+        <td class="mono">+${rp(l.perKm)}/km<br><span class="muted kecil">setelah ${l.dasarKm} km</span></td>
+        <td class="mono">Admin ${l.adminPct}%<br>Mitra ${100 - l.adminPct}%</td></tr>`;
+
+  r.innerHTML = `
+    <h1 style="font-size:20px;font-weight:800">Tarif &amp; Penjelasan</h1>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Tabel Tarif</h2></div>
+      <div class="tabelWrap"><table class="tabel">
+        <thead><tr><th>Layanan</th><th>Tarif dasar</th><th>Km lanjutan</th><th>Bagi hasil</th></tr></thead>
+        <tbody>${Object.values(LAYANAN).map(baris).join('')}</tbody>
+      </table></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Coba Hitung Sendiri</h2></div>
+      <div class="blok pad">
+        <div class="simu">
+          <div class="field"><label>Layanan</label>
+            <select id="simLayanan">
+              ${Object.values(LAYANAN).map((l) => `<option value="${l.id}">${esc(l.nama)} - ${esc(l.sub)}</option>`).join('')}
+            </select></div>
+          <div class="field"><label>Jarak (km)</label><input id="simKm" type="number" min="0.3" step="0.1" value="3.5" inputmode="decimal"></div>
+        </div>
+        <div class="hasilSimu">
+          <div id="simRincian"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Alur pembayaran QRIS</h2></div>
+      <div class="blok pad"><ol class="alur">
+        <li><p>Isi wizard sampai selesai, ringkasan menampilkan <b>total yang harus dibayar</b>.</p></li>
+        <li><p>Scan QRIS admin (tampil di ringkasan, atau minta lewat WA) lalu bayar ongkirnya.</p></li>
+        <li><p>Kirim bukti/konfirmasi lewat tombol WhatsApp. Admin verifikasi di panel.</p></li>
+        <li><p>Setelah status <b>Dibayar</b>, pesanan masuk ke mitra di zonamu.</p></li>
+        <li><p>Kalau ada belanja/talangan (Tumbas &amp; Anter), talangan dibayar ke mitra langsung sesuai nota dan 100% milik mitra.</p></li>
+        <li><p>Bisa bayar pakai uang cash yang pas ya, supaya tidak kembalian.</p></li>
+      </ol></div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Aturan barang, print &amp; titipan</h2></div>
+      <div class="blok pad kecil" style="color:var(--teks-lunak)">
+        <p>• Muat yang wajar dibawa satu motor: tas, kardus kecil, atau sepeda motor lain <b>tidak termasuk</b>.</p>
+        <p class="mt1">• Print: nyalakan file sebelum mitra sampai; hitungan lembar ikut catatan order, biaya print masuk talangan.</p>
+        <p class="mt1">• Laundry/minimarket/apotek: mitra foto nota &amp; kirim ke kamu, total nota = talangan persis, tanpa tambahan.</p>
+        <p class="mt1">• Barang pecah belah, hewan, dan uang tunai besar sebaiknya tidak. Admin berhak menolak pesanan di luar kewajaran.</p>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Rasa aman untuk Gawei</h2></div>
+      <div class="blok pad kecil" style="color:var(--teks-lunak)">
+        <p>Untuk bersih-bersih di <b>ruang privat (kos/rumah)</b>, kamu bisa minta mitra sesuai gender. <b>Mitra perempuan untuk pemesan perempuan</b>, atau sebaliknya. Tulis permintaan itu di catatan order; admin mencocokkan mitra yang sesuai sebelum pesanan berangkat. Bila mitra cocok tidak tersedia, pesanan dikonfirmasi ulang dulu, bukan dipaksakan.</p>
+      </div>
+    </div>`;
+  const hit = () => {
+    const layanan = $('#simLayanan').value, km = Math.max(0.3, +$('#simKm').value || 0);
+    const t = hitungTarif(layanan, km, 1);
+    let det;
+    if (t.jenis === 'km') {
+      const bag = potonganAdmin(t.total, t.layanan.adminPct);
+      det = `<div class="baris rincian">
+        <div class="baris"><span>Tarif dasar (0–${t.layanan.dasarKm} km)</span><b>${rp(t.dasar)}</b></div>
+        <div class="baris"><span>${esc(t.km.toFixed(2).replace('.', ','))} km − ${t.layanan.dasarKm} km = ${t.kmLanjut.toFixed(2).replace('.', ',')} km × ${rp(t.layanan.perKm)}</span><b>${rp(t.lanjut)}</b></div>
+        <div class="total"><span>Total kamu bayar</span><b>${rp(t.total)}</b></div>
+        <div class="baris mt1 kecil muted"><span>Bagi hasil: admin ${rp(bag.admin)} · mitra ${rp(bag.mitra)}</span></div>
+      </div>`;
+    } else {
+      const bag = potonganAdmin(t.total, t.layanan.adminPct);
+      det = `<div class="baris rincian">
+        <div class="baris"><span>Gawei ${t.jam} jam × ${rp(t.layanan.perJam)}</span><b>${rp(t.total)}</b></div>
+        <div class="total"><span>Total kamu bayar</span><b>${rp(t.total)}</b></div>
+        <div class="baris mt1 kecil muted"><span>Bagi hasil: admin ${rp(bag.admin)} · mitra ${rp(bag.mitra)}</span></div>
+      </div>`;
+    }
+    $('#simRincian').innerHTML = det;
+  };
+  $('#simLayanan').addEventListener('change', hit);
+  $('#simKm').addEventListener('input', hit);
+  hit();
+};
+
+/* ================= BANTUAN ================= */
+renderBantuan = function (r) {
+  const zonaList = Object.values(ZONA).map((z) => `
+    <div class="baris"><span><b>${esc(z.nama)}</b><br><span class="muted kecil">${esc(z.desk)}</span></span>
+    <span class="tebal mono" style="white-space:nowrap">${esc(z.jam)}</span></div>`).join('');
+
+  const pesanWa = `Halo Admin EduClev Go!\n\nZona saya: ${ZONA[S.zona].nama}\n${S.user ? 'Nama: ' + S.user.nama : '(belum masuk)'}\nNo. order (jika ada): -\n\nMau tanya: `;
+
+  const faq = [
+    ['Kenapa harus login &amp; verifikasi WA?', 'Supaya pesanan punya tanggung jawab jelas: mitra tahu ke siapa mengantar, dan kalau ada masalah mudah dilacak. Verifikasi cuma sekali, sisanya otomatis masuk.'],
+    ['Kalau mitra belum sampai-sampai?', 'Cek status di tab Aktivitas (Mitra mengambil → Mitra menuju). Kalau lebih dari 15 menit lewat jam terjadwal, chat admin dengan menyebut nomor order.'],
+    ['Bayar ke mitra atau ke admin?', 'Ongkir bayar ke admin via QRIS di awal. Belanja/talangan (nota warung, biaya print, laundry) bayar ke mitra langsung saat barangnya sampai sesuai nota.'],
+    ['Bisa pesan untuk orang lain / titipan?', 'Bisa. Di langkah data diri, ganti nama &amp; nomor WA jadi milik penerima titipan; tapi akun pemesan tetap milikmu.'],
+    ['Aku mau jadi mitra, gimana?', 'Buka tab Akun &gt; Gabung Mitra. Isi data, admin verifikasi lewat WA, lalu Panel Mitra otomatis muncul di tab yang sama.']
+  ].map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+
+  r.innerHTML = `
+    <h1 style="font-size:20px;font-weight:800">Bantuan</h1>
+    <p class="kecil muted mt1">Tim EduClev yang balas chat.</p>
+
+    <div class="sect">
+      <div class="grid2">
+        <a class="blok pad" style="text-align:center" href="${waLink(pesanWa)}" target="_blank" rel="noopener">
+          <span class="tautanIco" style="color:#16A34A">${IKON.wa}</span><b class="kecil" style="display:block;margin-top:6px">Chat Admin</b>
+          <span class="kecil muted">pesan terisi otomatis</span></a>
+        <a class="blok pad" style="text-align:center" href="https://instagram.com/${esc(igHandle(APP_CONFIG.instagram))}" target="_blank" rel="noopener">
+          <span class="tautanIco" style="color:#DB2777">${IKON.ig}</span><b class="kecil" style="display:block;margin-top:6px">@${esc(igHandle(APP_CONFIG.instagram))}</b>
+          <span class="kecil muted">info kegiatan EduClev</span></a>
+      </div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Jam Operasional per Zona</h2></div>
+      <div class="blok pad jamZona">${zonaList}</div>
+      <p class="kecil muted mt1">Pesanan terjadwal di luar jam tetap dicatat, dijalankan begitu zona buka.</p>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Tanya-Jawab Singkat</h2></div>
+      <div class="blok pad faq">${faq}</div>
+    </div>
+
+    <div class="sect">
+      <div class="sect-judul"><h2>Kritik &amp; Saran</h2></div>
+      <div class="blok pad">
+        <div class="field" style="margin-top:0"><label>Nama (boleh tanpa nama lengkap)</label><input id="fbNama" placeholder="cth: Ara"></div>
+        <div class="field"><label>Nomor WA (kalau mau dibalas)</label><input id="fbWa" inputmode="numeric" placeholder="08xxxxxxxxxx"></div>
+        <div class="field"><label>Isi kritik / saran / laporan</label><textarea id="fbIsi" placeholder="Ceritakan apa yang kurang pas atau apa yang mau ditambah…"></textarea></div>
+        <button class="btn mt2" id="btnFb" type="button">Kirim</button>
+        <p class="kecil muted mt1">Masuk langsung ke catatan tim.</p>
+      </div>
+    </div>`;
+  $('#btnFb').addEventListener('click', async () => {
+    const isi = $('#fbIsi').value.trim();
+    if (isi.length < 5) return toast('Tulis isi kritik/sarannya dulu ya.', true);
+    const btn = $('#btnFb'); btn.disabled = true; btn.textContent = 'Mengirim…';
+    try {
+      await api('submitFeedback', {
+        nama: $('#fbNama').value.trim() || (S.user ? S.user.nama : ''),
+        wa: $('#fbWa').value.replace(/\D/g, '') || (S.user ? S.user.wa : ''),
+        isi, zona: S.zona
+      });
+      toast('Terima kasih! Masukanmu sudah kami catat.');
+      $('#fbIsi').value = '';
+    } catch (e) { toast(e.message, true); }
+    btn.disabled = false; btn.textContent = 'Kirim';
+  });
+};
+
+
+/* ============================================================
+   EduClev Go — Tab Aktivitas (riwayat, detail, ulasan) + Akun + Panel Mitra + Panel Admin
+   ============================================================ */
+
+/* ================= AKTIVITAS ================= */
+let filterAkt = 'semua';
+
+renderActivity = function (r) {
+  if (!sudahLogin()) {
+    r.innerHTML = `<div class="kosong mt3">${IKON.jam}
+      <b>Aktivitas kosong</b>Masuk dulu untuk melihat pesanan dan statusnya.</div>
+      <button class="btn mt2" id="btnMasukAkt" type="button">Masuk / Daftar</button>`;
+    $('#btnMasukAkt').addEventListener('click', () => modalAuth('masuk'));
+    return;
+  }
+
+  const BERJALAN = ['menunggu_pembayaran', 'dibayar', 'diproses', 'menuju'];
+  const orders = S.orders.filter((o) => {
+    if (filterAkt === 'berjalan') return BERJALAN.includes(o.status);
+    if (filterAkt === 'selesai') return o.status === 'selesai';
+    if (filterAkt === 'batal') return o.status === 'dibatalkan';
+    return true;
+  }).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+
+  r.innerHTML = `
+    <h1 style="font-size:20px;font-weight:800">Aktivitas</h1>
+    <div class="chips mt2" id="filterChips">
+      ${['semua', 'berjalan', 'selesai', 'batal'].map((f) => `<button class="chip ${filterAkt === f ? 'aktif' : ''}" data-f="${f}" type="button">${{ semua: 'Semua', berjalan: 'Berjalan', selesai: 'Selesai', batal: 'Dibatalkan' }[f]}</button>`).join('')}
+    </div>
+    <div class="sect" id="listAkt"></div>`;
+
+  const list = $('#listAkt');
+  if (!orders.length) {
+    list.innerHTML = `<div class="kosong">${IKON.pin}<b>Belum ada pesanan di sini</b>Mulai dari Beranda, pilih Gandeng, Tumbas, Anter, atau Gawei.</div>
+      <button class="btn mt2" id="btnMulaiAkt" type="button">Buat pesanan pertama</button>`;
+    $('#btnMulaiAkt').addEventListener('click', () => { if (jagaMasuk('memesan')) mulaiWizard(); });
+  } else {
+    list.innerHTML = orders.map((o) => {
+      const st = STATUS_ORDER[o.status] || { t: o.status, p: 'abu' };
+      const l = LAYANAN[o.layanan] || { nama: o.layanan };
+      return `<div class="blok cardOrder" data-oid="${esc(o.order_id)}">
+        <div class="atas"><span class="id">${esc(o.order_id)}</span><span class="pill ${st.p}" style="margin-left:auto">${esc(st.t)}</span></div>
+        <div class="rute">${IKON.pin}<b>${esc(o.alamat_jemput)}</b> <span class="ruteIco">→</span> <b>${esc(o.alamat_tujuan)}</b></div>
+        <div class="bawah"><span class="kecil muted">${esc(l.nama)} · ${esc(fmtTgl(o.created_at))}</span>
+          <b class="mono" style="margin-left:auto">${rp(o.tarif || 0)}${+o.talangan_final > 0 ? ' + ' + rp(+o.talangan_final) + ' talangan' : ''}</b></div>
+      </div>`;
+    }).join('');
+    $$('#listAkt [data-oid]').forEach((c) => c.addEventListener('click', () => modalOrder(c.dataset.oid)));
+  }
+  $$('#filterChips [data-f]').forEach((b) => b.addEventListener('click', () => { filterAkt = b.dataset.f; render(); }));
+};
+
+/* ---- Detail order (modal) ---- */
+function modalOrder(oid) {
+  const o = S.orders.find((x) => x.order_id === oid);
+  if (!o) return toast('Pesanan tidak ditemukan.', true);
+  const st = STATUS_ORDER[o.status] || { t: o.status, p: 'abu' };
+  const l = LAYANAN[o.layanan] || { nama: o.layanan };
+
+  const ALUR = ['menunggu_pembayaran', 'dibayar', 'diproses', 'menuju', 'selesai'];
+  const idx = ALUR.indexOf(o.status);
+  const timeline = o.status === 'dibatalkan'
+    ? `<li class="done"><span class="dot">✓</span><div class="isi"><b>Dibatalkan</b><span>${esc(fmtTgl(o.updated_at || o.created_at))}</span></div></li>`
+    : ALUR.map((s, i) => {
+      const done = i < idx, now = i === idx;
+      const stx = STATUS_ORDER[s];
+      const ket = {
+        menunggu_pembayaran: 'Bayar ongkir via QRIS, lalu konfirmasi WA.',
+        dibayar: 'Mitra di zonamu bisa mengambil pesanan.',
+        diproses: 'Mitra siap & menuju titik jemput.',
+        menuju: 'Ketuk WA mitra untuk pantau perjalanan.',
+        selesai: 'Pesanan tiba. Kasih rating ya!'
+      }[s];
+      return `<li class="${done ? 'done' : now ? 'now' : ''}"><span class="dot">${done ? '✓' : i + 1}</span>
+        <div class="isi"><b>${stx.t}</b><span>${now ? stx.ket || ket : ket}</span></div></li>`;
+    }).join('');
+
+  const bisaBatal = ['menunggu_pembayaran', 'dibayar'].includes(o.status);
+  const bisaUlas = o.status === 'selesai' && !o.rating;
+
+  bukaModal(`${modalTop('Pesanan ' + o.order_id)}
+    <span class="pill ${st.p}">${esc(st.t)}</span>
+    <div class="mt2"><b>${esc(l.nama)}</b> <span class="kecil muted">· ${esc(fmtTgl(o.created_at))}</span></div>
+    <ul class="timeline mt2">${timeline}</ul>
+
+    <div class="rincian mt2">
+      <div class="baris"><span>Jemput</span><b style="max-width:60%;text-align:right">${esc(o.alamat_jemput)}</b></div>
+      <div class="baris"><span>Tujuan</span><b style="max-width:60%;text-align:right">${esc(o.alamat_tujuan)}</b></div>
+      <div class="baris"><span>Jarak / jadwal</span><b class="mono">${o.jarak_km ? esc(Number(o.jarak_km).toFixed(2).replace('.', ',')) + ' km' : '-'} · ${o.jadwal_jenis === 'terjadwal' ? esc(String(o.jadwal_waktu || '').replace('T', ' ')) : 'Sekarang'}</b></div>
+      <div class="baris"><span>Ongkir</span><b class="mono">${rp(o.tarif || 0)}</b></div>
+      ${+o.talangan_est > 0 || +o.talangan_final > 0 ? `<div class="baris"><span>Talangan ${+o.talangan_final > 0 ? '(aktual)' : '(perkiraan)'}</span><b class="mono">${rp(+o.talangan_final || +o.talangan_est || 0)}</b></div>` : ''}
+      <div class="total"><span>Total dibayar admin</span><b>${rp(o.tarif || 0)}</b></div>
+    </div>
+
+    ${o.status === 'menunggu_pembayaran' ? `
+    <div class="qrisBox mt2">
+      <b>Cara bayar:</b> scan QRIS admin, transfer tepat ${rp(o.tarif || 0)}, lalu kirim bukti lewat tombol WA di bawah. Admin ubah status jadi <b>Dibayar</b> begitu cocok.
+      ${APP_CONFIG.qrisImageUrl ? `<img class="qrisImg" src="${esc(qrisSrc())}" alt="QRIS EduClev Go" loading="lazy" onerror="this.onerror=null;this.src='${esc(qrisCadangan())}'">` : ''}
+    </div>` : ''}
+    ${o.mitra_nama ? `<p class="kecil mt2">Mitra: <b>${esc(o.mitra_nama)}</b></p>` : ''}
+    ${o.catatan ? `<p class="kecil mt2 muted">Catatan: ${esc(o.catatan)}</p>` : ''}
+
+    <div class="mt3">
+      <a class="btn wa" target="_blank" rel="noopener"
+        href="${waLink(`Halo Admin, konfirmasi pesanan ${o.order_id}\nLayanan: ${l.nama}\nRute: ${o.alamat_jemput} → ${o.alamat_tujuan}\nTotal: ${rp(o.tarif || 0)}${o.status === 'menunggu_pembayaran' ? '\n\nIni bukti pembayaran QRIS saya (lampirkan screenshot).' : ''}`)}">${IKON.wa} Konfirmasi / tanya via WA</a>
+      ${bisaBatal ? `<button class="btn bahaya mt2" id="btnBatal" type="button">Batalkan pesanan</button>` : ''}
+      ${bisaUlas ? formUlasHtml(o) : ''}
+      ${o.rating ? `<div class="blok pad mt2" style="background:#FEF9C3">${bintangHtml(+o.rating)}<p class="kecil mt1">${esc(o.ulasan || '')}</p></div>` : ''}
+    </div>`, { kunci: true });
+
+  const btl = $('#btnBatal');
+  if (btl) btl.addEventListener('click', async () => {
+    btl.disabled = true; btl.textContent = 'Membatalkan…';
+    try {
+      await api('cancelOrder', { token: S.user.token, order_id: o.order_id });
+      o.status = 'dibatalkan'; simpanOrders(); tutupModal(); render(); toast('Pesanan dibatalkan.');
+    } catch (e) { toast(e.message, true); btl.disabled = false; btl.textContent = 'Batalkan pesanan'; }
+  });
+  const ubs = $('#btnSimpanUlas');
+  if (ubs) ubs.addEventListener('click', async () => {
+    const rating = +($('#ratNilai').dataset.n || 0);
+    if (!rating) return toast('Pilih bintangnya dulu ya.', true);
+    ubs.disabled = true; ubs.textContent = 'Mengirim…';
+    try {
+      await api('submitReview', { token: S.user.token, order_id: o.order_id, rating, isi: $('#ratIsi').value.trim() });
+      o.rating = rating; o.ulasan = $('#ratIsi').value.trim(); simpanOrders(); tutupModal(); toast('Makasih ulasannya!'); render();
+    } catch (e) { toast(e.message, true); ubs.disabled = false; ubs.textContent = 'Kirim ulasan'; }
+  });
+  $$('#modalRoot .bintang button').forEach((b) => b.addEventListener('click', () => {
+    $('#ratNilai').dataset.n = b.dataset.n;
+    $$('#modalRoot .bintang button').forEach((x) => x.classList.toggle('on', +x.dataset.n <= +b.dataset.n));
+  }));
+}
+
+function formUlasHtml(o) {
+  return `<div class="blok pad mt2">
+    <b class="kecil">Kasih nilai buat mitranya</b>
+    <div class="bintang mt1" id="ratBintang">${[1, 2, 3, 4, 5].map((i) => `<button type="button" data-n="${i}" aria-label="${i} bintang">★</button>`).join('')}</div>
+    <input type="hidden" id="ratNilai">
+    <div class="field"><textarea id="ratIsi" placeholder="Mitra ramah? Barang sampai mulus? Tulis sedikit dong…"></textarea></div>
+    <button class="btn mt2" id="btnSimpanUlas" type="button">Kirim ulasan</button>
+  </div>`;
+}
+
+/* ================= AKUN ================= */
+renderAkun = function (r) {
+  if (!sudahLogin()) {
+    r.innerHTML = `
+      <h1 id="judulAkun" style="font-size:20px;font-weight:800">Akun</h1>
+      <div class="blok pad mt2 pusat">
+        <p class="kecil muted">Masuk atau daftar untuk memesan, dan kalau mau, gabung jadi mitra.</p>
+        <div class="mt2"><button class="btn" id="btnMasuk" type="button">Masuk / Daftar</button></div>
+      </div>
+      ${gabungMitraHtml()}
+      ${setelanRahasiaHtml()}`;
+    $('#btnMasuk').addEventListener('click', () => modalAuth('masuk'));
+    pasangGabungMitra(r); pasangSetelanRahasia(r); pasangPengaturan(r);
+    return;
+  }
+
+  const u = S.user;
+  r.innerHTML = `
+    ${kartuHaloHtml()}
+    ${!sudahVerif() ? `<div class="blok pad mt2" style="background:var(--kuning-lembut)">
+      <b class="kecil">Satu langkah lagi</b><p class="kecil mt1" style="color:#854D0E">Akunmu belum diverifikasi admin lewat WA. Pesanan belum bisa dibuat.</p>
+      <button class="btn kuning mt2" id="btnVfLagi" type="button">Verifikasi sekarang</button></div>` : ''}
+
+    ${formMitraStatusHtml()}
+    ${gabungMitraHtml()}
+    ${setelanRahasiaHtml()}
+    <div class="sect">
+      <button class="btn bahaya" id="btnKeluar" type="button">Keluar</button>
+      <p class="kecil muted pusat mt1" id="footerVersi">EduClev Go v${APP_CONFIG.appVersion} · dikelola tim EduClev</p>
+    </div>
+    ${adminMasukAkunHtml()}`;
+  const vfl = $('#btnVfLagi'); if (vfl) vfl.addEventListener('click', () => modalVerifikasi(true));
+  $('#btnKeluar').addEventListener('click', keluar);
+  const pmb = $('#btnPmBuka'); if (pmb) pmb.addEventListener('click', modalPanelMitra);
+  const bpa = $('#btnPanelAdmin'); if (bpa) bpa.addEventListener('click', modalAdmin);
+  pasangGabungMitra(r); pasangPengaturan(r); pasangSetelanRahasia(r);
+};
+
+/* ---- Layar "Pengaturan aplikasi" disembunyikan dari pengguna biasa.
+   Akses rahasia: ketuk judul "Akun" (atau tulisan versi di bawah) 5x cepat,
+   atau buka aplikasi dengan #pengaturan di akhir URL. ---- */
+let setelanTerbuka = (location.hash || '').includes('pengaturan');
+function setelanRahasiaHtml() { return setelanTerbuka ? pengaturanHtml() : ''; }
+function pasangSetelanRahasia(r) {
+  const tgt = $('#judulAkun', r) || $('#footerVersi', r);
+  if (!tgt) return;
+  let n = 0, t = 0;
+  tgt.addEventListener('click', () => {
+    const kini = Date.now();
+    if (kini - t > 4000) n = 0;
+    t = kini;
+    if (++n >= 5) { setelanTerbuka = true; render(); toast('Pengaturan aplikasi dibuka'); }
+  });
+}
+
+function pengaturanHtml() {
+  return `<div class="sect">
+    <div class="sect-judul"><h2>Pengaturan aplikasi</h2></div>
+    <div class="blok pad">
+      <div class="field" style="margin-top:0"><label>URL backend Google Apps Script</label>
+        <input id="setGas" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(gasUrl())}">
+        <p class="ket">Tempel URL Web App dari deployment GAS (lihat PANDUAN-SETUP).</p></div>
+      <div class="field"><label>Nomor WA admin (62…)</label><input id="setAdminWa" inputmode="numeric" value="${esc(APP_CONFIG.adminWa)}"></div>
+      <div class="field"><label>Instagram EduClev (tanpa @)</label><input id="setIg" value="${esc(APP_CONFIG.instagram)}"></div>
+      <div class="field"><label>URL gambar QRIS (opsional)</label><input id="setQris" type="url" placeholder="https://…/qris.png" value="${esc(APP_CONFIG.qrisImageUrl)}"></div>
+      <button class="btn mt2" id="btnSimpanSet" type="button">Simpan pengaturan</button>
+    </div>
+  </div>`;
+}
+function pasangPengaturan(r) {
+  const b = $('#btnSimpanSet', r); if (!b) return;
+  b.addEventListener('click', () => {
+    APP_CONFIG.gasUrl = $('#setGas', r).value.trim();
+    APP_CONFIG.adminWa = $('#setAdminWa', r).value.replace(/\D/g, '') || APP_CONFIG.adminWa;
+    APP_CONFIG.instagram = $('#setIg', r).value.trim().replace('@', '') || APP_CONFIG.instagram;
+    APP_CONFIG.qrisImageUrl = $('#setQris', r).value.trim();
+    simpanConfig(); syncConfig().then(() => { render(); toast('Pengaturan disimpan ✓'); });
+  });
+}
+
+/* ---- Gabung mitra ---- */
+function mitraStatusLocal() { return JSON.parse(localStorage.getItem('eg_mitra_kandidat') || 'null'); }
+
+/* Sinkron status pengajuan mitra dari server — setelah admin menyetujui, status berubah 'aktif'. */
+async function sinkronMitra() {
+  if (!sudahLogin() || !mitraStatusLocal()) return;
+  try {
+    const d = await api('mitraCheck', { token: S.user.token });
+    const status = d.aktif ? 'aktif' : 'pending';
+    const lokal = mitraStatusLocal();
+    if (lokal && lokal.status !== status) {
+      localStorage.setItem('eg_mitra_kandidat', JSON.stringify(Object.assign({}, lokal, { status })));
+      if (S.tab === 'akun') render();
+    }
+  } catch (e) { /* diam — pakai status lokal */ }
+}
+
+function formMitraStatusHtml() {
+  const m = mitraStatusLocal();
+  if (!m) return '';
+  if (m.status === 'aktif') {
+    return `<div class="blok pad mt2" style="background:#EFF6FF">
+      <b class="kecil">Mitra AKTIF ✓</b>
+      <p class="kecil muted mt1">Pesanan yang kamu ambil dan saldo pencairan ada di Panel Mitra.</p>
+      <button class="btn mt2" id="btnPmBuka" type="button">Buka Panel Mitra</button></div>`;
+  }
+  return `<div class="blok pad mt2" style="background:#EFF6FF">
+    <b class="kecil">Pengajuan mitra: menunggu verifikasi admin</b>
+    <p class="kecil muted mt1">Admin akan memverifikasi lewat WA. Panel Mitra muncul otomatis di sini setelah status aktif.</p></div>`;
+}
+
+function gabungMitraHtml() {
+  return `<div class="sect">
+    <div class="sect-judul"><h2>Gabung jadi mitra</h2><span class="petunjuk">motor / gawe</span></div>
+    <div class="blok pad">
+      <p class="kecil muted">Punya motor yang layak atau mau kerja jasa (bersih-bersih, angkut ringan)? Daftar, dites singkat oleh admin, lalu order masuk di zonamu.</p>
+      <div class="field"><label>Nama</label><input id="mtNama" value="${esc(S.user ? S.user.nama : '')}"></div>
+      <div class="field"><label>Nomor WA</label><input id="mtWa" inputmode="numeric" value="${esc(S.user ? S.user.wa : '')}"></div>
+      <div class="field"><label>Zona utama</label><select id="mtZona">${Object.values(ZONA).map((z) => `<option value="${z.id}" ${z.id === S.zona ? 'selected' : ''}>${esc(z.nama)}</option>`).join('')}</select></div>
+      <div class="field"><label>Jenis layanan</label><select id="mtJenis">
+        <option value="ride">Gandeng - ojek motor</option>
+        <option value="labor">Gawei - jasa tenaga</option>
+        <option value="ride+labor">Keduanya</option></select></div>
+      <div class="field"><label>Motor / alat yang dibawa (singkat)</label><input id="mtKendaraan" placeholder="cth: Mio 2019, hel 2 / alat bersih lengkap"></div>
+      <button class="btn mt2" id="btnMitra" type="button">Ajukan jadi mitra</button>
+    </div>
+  </div>`;
+}
+function pasangGabungMitra(r) {
+  $('#btnMitra', r).addEventListener('click', async () => {
+    const nama = $('#mtNama', r).value.trim(), wa = $('#mtWa', r).value.replace(/\D/g, '');
+    if (nama.length < 3 || wa.length < 9) return toast('Nama & nomor WA wajib diisi.', true);
+    const btn = $('#btnMitra', r); btn.disabled = true; btn.textContent = 'Mengirim…';
+    try {
+      await api('joinMitra', {
+        token: sudahLogin() ? S.user.token : undefined,
+        nama, wa, zona: $('#mtZona', r).value, jenis: $('#mtJenis', r).value, kendaraan: $('#mtKendaraan', r).value.trim()
+      });
+      localStorage.setItem('eg_mitra_kandidat', JSON.stringify({ nama, wa, status: 'pending' }));
+      toast('Pengajuan terkirim! Tunggu verifikasi admin.'); render();
+    } catch (e) { toast(e.message, true); btn.disabled = false; btn.textContent = 'Ajukan jadi mitra'; }
+  });
+}
+
+/* ---- Panel Admin: hanya muncul di akun dengan nomor WA admin ---- */
+function nomorBersih(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.startsWith('62')) d = '0' + d.slice(2);
+  else if (d.startsWith('8')) d = '0' + d;
+  return d;
+}
+function isAdminAkun() { return sudahLogin() && nomorBersih(S.user.wa) === nomorBersih(APP_CONFIG.adminWa); }
+function adminMasukAkunHtml() {
+  if (!isAdminAkun()) return '';
+  return `<div class="sect">
+    <div class="sect-judul"><h2>Panel Admin</h2><span class="petunjuk">khusus akun admin</span></div>
+    <div class="blok pad pusat">
+      <button class="btn" id="btnPanelAdmin" type="button">Buka Panel Admin</button>
+      <p class="kecil muted mt1">Panel ini hanya muncul pada akun bernomor admin, tidak terlihat oleh pengguna/mitra.</p>
+    </div></div>`;
+}
+
+async function modalAdmin() {
+  bukaModal(`${modalTop('Panel Admin')}
+    <div class="field" style="margin-top:0"><label>Token admin</label>
+      <input id="adToken" type="password" value="${esc(localStorage.getItem('eg_admin_token') || '')}" placeholder="sama dgn ScriptProperties ADMIN_TOKEN"></div>
+    <button class="btn mt2" id="adLoad" type="button">Buka data</button>
+    <div id="adBody" class="mt2 adminList"></div>`, { kunci: true });
+  const muat = async (token) => {
+    if (!token) return toast('Masukkan token admin.', true);
+    const body = $('#adBody'); body.textContent = 'Memuat…';
+    try {
+      const d = await api('adminGetPending', { admin_token: token });
+      localStorage.setItem('eg_admin_token', token); // sekali benar, selanjutnya otomatis
+      body.innerHTML = adminBodyHtml(d, token);
+      pasangAksiAdmin(d, token, body);
+    } catch (e) { localStorage.removeItem('eg_admin_token'); body.innerHTML = ''; toast(e.message, true); }
+  };
+  $('#adLoad').addEventListener('click', () => muat($('#adToken').value.trim()));
+  const tersimpan = localStorage.getItem('eg_admin_token');
+  if (tersimpan) muat(tersimpan); // sudah pernah benar — langsung muat tanpa ketik ulang
+}
+
+function adminBodyHtml(d, token) {
+  const userPending = (d.user_pending || []).map((u) => `
+    <div class="baris"><span>${esc(u.nama)}<br><span class="muted kecil">${esc(u.wa)}</span></span>
+      <span class="pill kuning mono">kode ${esc(u.verify_code)}</span>
+      <button class="btn kecil" data-verif-user="${esc(u.user_id)}" data-token="${esc(token)}" type="button">Verif</button></div>`).join('')
+    || '<div class="baris muted">Tidak ada.</div>';
+  const mitraPending = (d.mitra_pending || []).map((m) => `
+    <div class="baris"><span>${esc(m.nama)} · ${esc(m.zona)} · ${esc(m.jenis)}<br><span class="muted kecil">${esc(m.wa)} · ${esc(m.kendaraan || '')}</span></span>
+      <button class="btn kecil" data-verif-mitra="${esc(m.mitra_id)}" data-token="${esc(token)}" type="button">Aktifkan</button></div>`).join('')
+    || '<div class="baris muted">Tidak ada.</div>';
+  const orderBayar = (d.order_menunggu_bayar || []).map((o) => `
+    <div class="baris"><span>${esc(o.order_id)} · ${rp(o.tarif)}<br><span class="muted kecil">${esc(o.layanan)} · ${esc(o.nama_pemesan)}</span></span>
+      <button class="btn kecil" data-verif-bayar="${esc(o.order_id)}" data-token="${esc(token)}" type="button">QRIS ✓</button></div>`).join('')
+    || '<div class="baris muted">Tidak ada.</div>';
+  const cair = (d.pencairan || []).map((c) => `
+    <div class="baris"><span>${esc(c.nama)} · ${rp(c.jumlah)}<br><span class="muted kecil">${esc(c.metode)} · ${esc(c.rekening)}</span></span>
+      <button class="btn kecil" data-verif-cair="${esc(c.cair_id)}" data-token="${esc(token)}" type="button">Selesai</button></div>`).join('')
+    || '<div class="baris muted">Tidak ada.</div>';
+  const fb = (d.feedback || []).slice(0, 8).map((f) => `
+    <div class="baris"><span><b>${esc(f.nama)}</b> ${f.rating ? bintangHtml(+f.rating) : ''}<br><span class="muted">${esc(f.isi)}</span></span></div>`).join('')
+    || '<div class="baris muted">Belum ada.</div>';
+
+  return `<h4 class="kecil" style="margin:8px 0 2px">Verifikasi user (kirim kode via WA)</h4>${userPending}
+    <h4 class="kecil" style="margin:12px 0 2px">Menunggu pembayaran QRIS</h4>${orderBayar}
+    <h4 class="kecil" style="margin:12px 0 2px">Mitra menunggu aktivasi</h4>${mitraPending}
+    <h4 class="kecil" style="margin:12px 0 2px">Pencairan diajukan</h4>${cair}
+    <h4 class="kecil" style="margin:12px 0 2px">Ulasan &amp; masukan terbaru</h4>${fb}`;
+}
+
+function pasangAksiAdmin(d, token, body) {
+  const ulang = async () => {
+    try {
+      const nd = await api('adminGetPending', { admin_token: token });
+      body.innerHTML = adminBodyHtml(nd, token); pasangAksiAdmin(nd, token, body); toast('Data diperbarui ✓');
+    } catch (e) { toast(e.message, true); }
+  };
+  $$('#modalRoot [data-verif-user]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('adminVerifyUser', { admin_token: token, user_id: b.dataset.verifUser }); ulang(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+  $$('#modalRoot [data-verif-mitra]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('adminSetMitra', { admin_token: token, mitra_id: b.dataset.verifMitra, status: 'aktif' }); ulang(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+  $$('#modalRoot [data-verif-bayar]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('adminPayVerify', { admin_token: token, order_id: b.dataset.verifBayar }); ulang(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+  $$('#modalRoot [data-verif-cair]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('adminPencairan', { admin_token: token, cair_id: b.dataset.verifCair, status: 'selesai' }); ulang(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+}
+
+/* ---- Panel Mitra (untuk mitra aktif) ---- */
+async function modalPanelMitra() {
+  bukaModal(`${modalTop('Panel Mitra')}<div id="pmBody" class="adminList">Memuat data…</div>`, { kunci: true });
+  const body = $('#pmBody');
+  try {
+    /* Saldo & profil dari mitraCheck; daftar order dari getMitraOrders.
+       (Dulu hanya mitraCheck yang dipanggil — daftar order selalu kosong walau ada orderan "dibayar".) */
+    const [d, ord] = await Promise.all([
+      api('mitraCheck', { token: S.user.token }),
+      api('getMitraOrders', { token: S.user.token }).catch((e) => ({ _err: e.message }))
+    ]);
+    if (!d.aktif) {
+      body.innerHTML = `<div class="kosong"><b>Belum aktif jadi mitra</b>Pengajuanmu masih diverifikasi admin. Ajuin lagi kalau datanya berubah ya.</div>` + gabungMitraHtml();
+      return;
+    }
+    const tampilOrder = (list, judul, aksiFn) => `
+      <h4 class="kecil" style="margin:10px 0 4px">${judul}</h4>
+      ${list.length ? list.map(aksiFn).join('') : '<p class="kecil muted">Tidak ada.</p>'}`;
+
+    const kartuOrder = (o) => {
+      const st = STATUS_ORDER[o.status] || { t: o.status };
+      const bedaZona = String(o.zona || '') !== String(d.zona || '');
+      const zn = (ZONA[o.zona] || {}).nama || o.zona || '';
+      return `<div class="orderMitra">
+        <div class="atas"><span class="id tebal" style="color:var(--biru-tua)">${esc(o.order_id)}</span>
+          ${bedaZona ? `<span class="pill kuning" style="margin-left:auto">📍 ${esc(zn)}</span>` : ''}
+          <span class="pill abu" ${bedaZona ? '' : 'style="margin-left:auto"'}>${esc(st.t)}</span></div>
+        <p class="kecil"><b>${esc(o.nama_pemesan)}</b> (${esc(o.wa_pemesan)}) · ${esc(LAYANAN[o.layanan] ? LAYANAN[o.layanan].nama : o.layanan)}</p>
+        <p class="kecil muted mt1">${esc(o.alamat_jemput)} → ${esc(o.alamat_tujuan)} · ${o.jarak_km ? Number(o.jarak_km).toFixed(2).replace('.', ',') + ' km' : '-'} ${o.catatan ? '· ' + esc(o.catatan) : ''}</p>
+        <p class="kecil mt1"><b>${rp(o.tarif)}</b> ongkir (bagianmu ${rp(Math.round((o.tarif || 0) * 0.9))})${+o.talangan_est > 0 ? ` · talangan ±${rp(+o.talangan_est)}` : ''}</p>
+        <div class="aksiMitra">${mitraAksiHtml(o)}</div>
+      </div>`;
+    };
+
+    const znama = (ZONA[d.zona] || {}).nama || d.zona || '';
+    body.innerHTML = `
+      <p class="kecil muted" style="margin:0 0 6px">Zonamu: <b>${esc(znama || '(kosong)')}</b>${!d.zona ? ' — <b style="color:#B91C1C">belum terisi</b>, ajukan ulang dari tab Akun ya.' : ' — orderan hanya muncul jika zona pesanan sama.'}</p>
+      <div class="mitraStat">
+        <div class="isi"><b>${rp(d.saldo_siap_cair || 0)}</b><span>siap cair</span></div>
+        <div class="isi"><b>${rp(d.talangan_ditagih || 0)}</b><span>talangan</span></div>
+        <div class="isi"><b>${d.selesai_count || 0}</b><span>order selesai</span></div>
+      </div>
+      <div class="aksiMitra mt2"><button class="btn kuning" id="pmCair" type="button">Ajukan pencairan ${rp(d.saldo_siap_cair || 0)}</button>
+        <button class="btn" id="pmRefresh" type="button">Segarkan</button></div>
+      ${ord._err ? `<div class="blok pad" style="background:#FEF2F2;margin-top:8px"><b class="kecil" style="color:#B91C1C">Gagal memuat daftar orderan</b><p class="kecil mt1">${esc(ord._err)}</p></div>` : ''}
+      ${tampilOrder(ord.tersedia || [], 'Order masuk — semua zona, zona-mu duluan', kartuOrder)}
+      ${tampilOrder(ord.berjalan || [], 'Sedang kamu pegang', kartuOrder)}
+      ${tampilOrder(ord.riwayat || [], 'Terakhir selesai', kartuOrder)}`;
+    pasangAksiMitra(body);
+    $('#pmRefresh').addEventListener('click', modalPanelMitra);
+    const cair = $('#pmCair');
+    cair.addEventListener('click', () => {
+      const metode = prompt('Metode pencairan (mis. DANA / GoPay / rekening BRI):', 'DANA');
+      if (!metode) return;
+      const rekening = prompt('Nomor tujuan / rekening:');
+      if (!rekening) return;
+      api('requestPencairan', { token: S.user.token, jumlah: d.saldo_siap_cair, metode, rekening })
+        .then(() => { toast('Pencairan diajukan ✓'); modalPanelMitra(); })
+        .catch((e) => toast(e.message, true));
+    });
+  } catch (e) { body.innerHTML = ''; toast(e.message, true); }
+}
+
+function mitraAksiHtml(o) {
+  const aksi = [];
+  if (o.status === 'dibayar') aksi.push(`<button class="btn kecil" data-mtake="${esc(o.order_id)}" type="button">Ambil pesanan</button>`);
+  if (o.status === 'diproses') aksi.push(`<button class="btn kecil kuning" data-mst="${esc(o.order_id)}" data-v="menuju" type="button">Menuju jemput</button>`);
+  if (o.status === 'menuju') aksi.push(`<button class="btn kecil" data-mst="${esc(o.order_id)}" data-v="selesai" type="button">Selesaikan</button>`);
+  aksi.push(`<a class="btn kecil wa" target="_blank" rel="noopener" href="${waLink(`Halo ${o.nama_pemesan}, saya mitra EduClev Go untuk pesanan ${o.order_id}.`, String(o.wa_pemesan || '').replace(/^0/, '62'))}">WA pemesan</a>`);
+  return aksi.join(' ');
+}
+
+function pasangAksiMitra(body) {
+  $$('#modalRoot [data-mtake]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    try { await api('mitraTake', { token: S.user.token, order_id: b.dataset.mtake }); toast('Pesanan kamu ambil ✓'); modalPanelMitra(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+  $$('#modalRoot [data-mst]').forEach((b) => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const status = b.dataset.v;
+    const talangan = status === 'selesai' ? prompt('Total talangan aktual sesuai nota (angka, tanpa titik). Isi 0 kalau tidak ada:', '0') : null;
+    try {
+      await api('mitraStatus', { token: S.user.token, order_id: b.dataset.mst, status, talangan: talangan === null ? undefined : (+talangan || 0) });
+      toast('Status diperbarui ✓'); muatOrders(); modalPanelMitra();
+    } catch (e) { toast(e.message, true); b.disabled = false; }
+  }));
+}
+
+
+/* ============================================================
+   EduClev Go — Wizard pesanan 5 langkah
+   (1) layanan → (2) data diri → (3) lokasi+tarif → (4) jadwal → (5) ringkasan+submit
+   ============================================================ */
+
+const W = { step: 0, layanan: null, data: {}, draft: null, map: null, markers: {}, ruteBar: null, osrmTimer: null, tarikTarif: null, pinMode: 'a' };
+
+function mulaiWizard(layananAwal, isiAwal) {
+  if (!sudahLogin()) return modalAuth('masuk');
+  if (!sudahVerif()) return modalVerifikasi(true);
+  W.step = layananAwal ? 1 : 0;
+  W.layanan = layananAwal || null;
+  W.draft = { a: null, b: null, durasiJam: 1 };
+  W.data = {
+    nama: S.user.nama, wa: S.user.wa,
+    alamatA: '', alamatB: '',
+    jadwalJenis: 'sekarang', jadwalWaktu: '',
+    catatan: '', talanganEst: 0
+  };
+  if (isiAwal && isiAwal.tujuan) {
+    W.draft.b = { lat: isiAwal.tujuan.lat, lng: isiAwal.tujuan.lng };
+    W.data.alamatB = isiAwal.tujuan.alamat || '';
+  }
+  tampilWizard();
+}
+
+function tampilWizard() {
+  const root = $('#wizardRoot');
+  root.hidden = false;
+  const l = W.layanan ? LAYANAN[W.layanan] : null;
+  const namaLangkah = ['Pilih layanan', 'Data diri', 'Lokasi & tarif', 'Jadwal', 'Ringkasan & kirim'][W.step];
+  root.innerHTML = `
+    <div class="wizTop">
+      <div>
+        <div class="jd">${l ? esc(l.nama) + ' — ' + esc(l.sub) : 'Buat pesanan'}</div>
+        <div class="langkah">Langkah ${W.step + 1} dari 5 · ${esc(namaLangkah)}</div>
+      </div>
+      <button class="tutup" id="wizTutup" type="button" aria-label="Tutup wizard">✕</button>
+    </div>
+    <div class="progres">${[0, 1, 2, 3, 4].map((i) => `<i class="${i <= W.step ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="wizBody" id="wizBody"></div>
+    <div class="wizFoot" id="wizFoot"></div>`;
+  $('#wizTutup').addEventListener('click', tutupWizard);
+
+  ({ 0: wizLayanan, 1: wizDataDiri, 2: wizLokasi, 3: wizJadwal, 4: wizRingkasan })[W.step]();
+}
+
+function tutupWizard() {
+  $('#wizardRoot').hidden = true;
+  W.map = null; W.markers = {}; W.ruteBar = null;
+  clearTimeout(W.osrmTimer);
+}
+
+function wizNav(lanjutFn, labelLanjut, balikAktif) {
+  const f = $('#wizFoot');
+  f.innerHTML = `
+    ${balikAktif !== false ? '<button class="btn sec" id="wizBalik" type="button" style="width:auto">Kembali</button>' : '<span></span>'}
+    ${lanjutFn ? `<button class="btn kiri" id="wizLanjut" type="button">${labelLanjut || 'Lanjut'}</button>` : ''}`;
+  const bk = $('#wizBalik');
+  if (bk) bk.addEventListener('click', () => { W.step--; tampilWizard(); });
+  if (lanjutFn) $('#wizLanjut').addEventListener('click', lanjutFn);
+}
+
+/* ---- Langkah 1: pilih layanan ---- */
+function wizLayanan() {
+  $('#wizBody').innerHTML = `
+    <p class="kecil muted">Kamu mau dianter/dibantu apa? Tarif tiap layanan sudah tercantum jelas dari awal.</p>
+    <div class="pilihSvc mt2">
+      ${Object.values(LAYANAN).map((l) => `
+      <button class="svc ${l.id === 'labor' ? 'labor' : ''}" data-wsvc="${l.id}" type="button">
+        <span class="ico">${ikonSvc(l.id)}</span>
+        <h3>${esc(l.nama)}</h3>
+        <div class="sub">${esc(l.sub)}</div>
+        <div class="mulai">${l.id === 'labor' ? rp(l.perJam) + '/jam' : 'mulai ' + rp(l.dasar)}</div>
+      </button>`).join('')}
+    </div>`;
+  $$('#wizBody [data-wsvc]').forEach((b) => b.addEventListener('click', () => { W.layanan = b.dataset.wsvc; W.step = 1; tampilWizard(); }));
+  wizNav(null);
+}
+
+/* ---- Langkah 2: data diri ---- */
+function wizDataDiri() {
+  const l = LAYANAN[W.layanan];
+  $('#wizBody').innerHTML = `
+    <p class="kecil muted">Data ini biar mitra bisa menghubungi. Khusus layanan titipan (Anter/Tumbas), boleh diganti dengan data penerima titipan.</p>
+    <div class="blok pad mt2">
+      <div class="field" style="margin-top:0"><label>Nama siapa yang dianter/berhubungan</label>
+        <input id="wdNama" value="${esc(W.data.nama)}"></div>
+      <div class="field"><label>Nomor WA aktif</label>
+        <input id="wdWa" inputmode="numeric" value="${esc(W.data.wa)}"></div>
+      ${l.talangan ? `<div class="field"><label>Perkiraan talangan belanja (Rp, opsional)</label>
+        <input id="wdTalangan" inputmode="numeric" placeholder="cth: 25000">
+        <p class="ket">Nanti disesuaikan dengan nota asli supaya kamu tidak kelebihan bayar.</p></div>` : ''}
+    </div>`;
+  wizNav(() => {
+    W.data.nama = $('#wdNama').value.trim();
+    W.data.wa = $('#wdWa').value.replace(/\D/g, '');
+    if (W.data.nama.length < 3 || W.data.wa.length < 9) return toast('Nama & nomor WA wajib benar.', true);
+    if ($('#wdTalangan')) W.data.talanganEst = +($('#wdTalangan').value.replace(/\D/g, '') || 0);
+    W.step = 2; tampilWizard();
+  });
+}
+
+/* ---- Langkah 3: lokasi + peta + tarif otomatis ---- */
+function wizLokasi() {
+  const isLabor = W.layanan === 'labor';
+  const titik = (S.configRemote && S.configRemote.titik && S.configRemote.titik[S.zona]) || TITIK_POPULER[S.zona];
+  $('#wizBody').innerHTML = `
+    <div class="locCard" id="locA">
+      <div class="atas"><span class="titik a">A</span> Titik jemput <span class="zonaBadge" id="zA">-</span></div>
+      <input id="inA" placeholder="Tulis alamat jemput / ketuk peta" value="${esc(W.data.alamatA)}">
+      <div class="tool">
+        <button class="miniBtn" id="gpsA" type="button">${IKON.gps} Lokasi saya sekarang</button>
+        <button class="miniBtn" id="pinA" type="button">${IKON.pin} Pin di peta</button>
+        <select class="miniBtn" id="popA" style="appearance:none"><option value="">Titik populer…</option>
+          ${titik.map((t) => `<option value="${t.lat},${t.lng}">${esc(t.nama)}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="locCard" id="locB">
+      <div class="atas"><span class="titik b">B</span> ${isLabor ? 'Lokasi kerja' : 'Tujuan'} <span class="zonaBadge" id="zB">-</span></div>
+      <input id="inB" placeholder="Tulis alamat tujuan / ketuk peta" value="${esc(W.data.alamatB)}">
+      <div class="tool">
+        <button class="miniBtn" id="gpsB" type="button">${IKON.gps} Lokasi saya sekarang</button>
+        <button class="miniBtn" id="pinB" type="button">${IKON.pin} Pin di peta</button>
+        <select class="miniBtn" id="popB" style="appearance:none"><option value="">Titik populer…</option>
+          ${titik.map((t) => `<option value="${t.lat},${t.lng}">${esc(t.nama)}</option>`).join('')}</select>
+      </div>
+    </div>
+
+    <div class="mapBox mt2" id="petaBox"><div id="peta" style="height:100%"></div></div>
+    <p class="kecil muted mt1">Ketuk peta untuk menempatkan titik ${W.draft.b && !W.draft.a ? 'jemput (A)' : 'tujuan (B)'}. Titik bisa digeser.</p>
+
+    ${isLabor ? `
+    <div class="blok pad mt2 sliderJam">
+      <div class="row"><b class="kiri">Durasi kerja</b><b id="lblJam" class="mono">${W.draft.durasiJam} jam</b></div>
+      <input id="jam" type="range" min="1" max="8" step="1" value="${W.draft.durasiJam}">
+      <p class="kecil muted">Rp30.000/jam, minimum 1 jam. Alat utama dari pemesan.</p>
+    </div>` : ''}
+
+    <div class="boxTarif" id="boxTarif">
+      <div class="atas">Tarif otomatis</div>
+      <div class="angka" id="tarifAngka">—</div>
+      <div class="det" id="tarifDet">Isi titik A dan B dulu ya.</div>
+      <span class="sumber" id="tarifSumber"></span>
+    </div>`;
+
+  $('#locA').addEventListener('click', () => setPinMode('a'));
+  $('#locB').addEventListener('click', () => setPinMode('b'));
+  const setPinMode = (m) => { W.pinMode = m; $('#locA').classList.toggle('pilih', m === 'a'); $('#locB').classList.toggle('pilih', m === 'b'); };
+  setPinMode(W.draft.a ? 'b' : 'a');
+
+  const inA = $('#inA'), inB = $('#inB');
+  inA.addEventListener('input', () => { W.data.alamatA = inA.value; clearTimeout(W.tarikTarif); W.tarikTarif = setTimeout(hitungUlang, 400); });
+  inB.addEventListener('input', () => { W.data.alamatB = inB.value; clearTimeout(W.tarikTarif); W.tarikTarif = setTimeout(hitungUlang, 400); });
+
+  const pakaiGps = (m) => {
+    if (!navigator.geolocation) return toast('GPS tidak tersedia di perangkat ini.', true);
+    toast('Mencari posisi GPS…');
+    navigator.geolocation.getCurrentPosition((p) => setTitik(m, p.coords.latitude, p.coords.longitude, 'Lokasi GPS saya'), () => toast('GPS gagal — izinkan akses lokasi atau pin manual di peta.', true), { enableHighAccuracy: true, timeout: 8000 });
+  };
+  $('#gpsA').addEventListener('click', (e) => { e.stopPropagation(); pakaiGps('a'); });
+  $('#gpsB').addEventListener('click', (e) => { e.stopPropagation(); pakaiGps('b'); });
+  $('#pinA').addEventListener('click', (e) => { e.stopPropagation(); setPinMode('a'); toast('Ketuk peta untuk pin jemput (A).'); });
+  $('#pinB').addEventListener('click', (e) => { e.stopPropagation(); setPinMode('b'); toast('Ketuk peta untuk pin tujuan (B).'); });
+  $('#popA').addEventListener('change', (e) => { e.stopPropagation(); const v = e.target.value; if (!v) return; const [la, ln] = v.split(',').map(Number); setTitik('a', la, ln, e.target.selectedOptions[0].textContent); });
+  $('#popB').addEventListener('change', (e) => { e.stopPropagation(); const v = e.target.value; if (!v) return; const [la, ln] = v.split(',').map(Number); setTitik('b', la, ln, e.target.selectedOptions[0].textContent); });
+
+  if (isLabor) {
+    $('#jam').addEventListener('input', () => { W.draft.durasiJam = +$('#jam').value; $('#lblJam').textContent = W.draft.durasiJam + ' jam'; hitungUlang(); });
+  }
+
+  inisialisasiPeta(hitungUlang);
+
+  // Isi awal dari rute populer
+  if (W.draft.b) { setTitik('b', W.draft.b.lat, W.draft.b.lng, W.data.alamatB || 'Titik populer'); }
+  if (S.orders.length && !W.draft.a) {
+    const last = S.orders.find((o) => o.lat_jemput);
+    if (last) setTitik('a', +last.lat_jemput, +last.lng_jemput, last.alamat_jemput);
+  }
+
+  wizNav(() => {
+    if (!W.draft.a || !W.draft.b) return toast('Lengkapi titik jemput dan tujuan dulu.', true);
+    if (!W.data.alamatA || !W.data.alamatB) return toast('Tulis alamat/keterangan kedua titik biar mitra paham.', true);
+    W.step = 3; tampilWizard();
+  }, 'Lanjut pilih jadwal');
+}
+
+function inisialisasiPeta(onChange) {
+  const z = ZONA[S.zona];
+  const peta = L.map('peta', { zoomControl: true, attributionControl: false }).setView([z.pusat.lat, z.pusat.lng], 14);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(peta);
+  W.map = peta;
+  const iconA = L.divIcon({ className: '', html: `<div style="width:30px;height:30px;border-radius:50%;background:#1D4ED8;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 2px 8px rgba(30,64,175,.4);border:2px solid #fff">A</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  const iconB = L.divIcon({ className: '', html: `<div style="width:30px;height:30px;border-radius:50%;background:#EAB308;color:#422006;display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 2px 8px rgba(234,179,8,.4);border:2px solid #fff">B</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+  W.icons = { a: iconA, b: iconB };
+  peta.on('click', (e) => {
+    setTitik(W.pinMode, e.latlng.lat, e.latlng.lng, 'Pin peta (' + e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5) + ')', onChange);
+  });
+}
+
+function setTitik(m, lat, lng, alamat, onChange) {
+  W.draft[m] = { lat, lng };
+  W.data['alamat' + m.toUpperCase()] = alamat;
+  const input = $('#in' + m.toUpperCase());
+  if (input) input.value = alamat;
+  if (W.map) {
+    if (W.markers[m]) W.markers[m].setLatLng([lat, lng]);
+    else W.markers[m] = L.marker([lat, lng], { draggable: true, icon: W.icons[m] }).addTo(W.map);
+    W.markers[m].on('dragend', () => {
+      const p = W.markers[m].getLatLng();
+      setTitik(m, p.lat, p.lng, 'Pin peta (' + p.lat.toFixed(5) + ', ' + p.lng.toFixed(5) + ')', onChange);
+    });
+    W.map.fitBounds(L.latLngBounds(Object.values(W.markers).map((mk) => mk.getLatLng())), { padding: [30, 30], maxZoom: 16 });
+  }
+  const zb = $('#z' + m.toUpperCase());
+  if (zb) {
+    const dz = deteksiZona({ lat, lng });
+    zb.textContent = dz.luar ? 'luar zona' : dz.label;
+    zb.className = 'zonaBadge' + (dz.luar ? ' luar' : dz.zona !== S.zona ? ' lain' : '');
+  }
+  if (onChange) onChange(); else hitungUlang();
+}
+
+/* ---- Tarif otomatis: OSRM (debounce 400ms) + fallback Haversine ---- */
+function hitungUlang() {
+  clearTimeout(W.osrmTimer);
+  const a = W.draft.a, b = W.draft.b;
+  if (!a || !b) return;
+  $('#tarifAngka').textContent = 'menghitung…';
+  W.osrmTimer = setTimeout(async () => {
+    let km = null, sumber = '';
+    try {
+      const ctl = new AbortController();
+      const tm = setTimeout(() => ctl.abort(), 6000);
+      const url = `https://router.project-osrm.org/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=false&alternatives=false&steps=false`;
+      const res = await fetch(url, { signal: ctl.signal });
+      clearTimeout(tm);
+      const d = await res.json();
+      if (d.code === 'Ok' && d.routes && d.routes[0]) { km = d.routes[0].distance / 1000; sumber = 'rute jalan OSRM'; }
+    } catch (e) { /* lanjut fallback */ }
+    if (km == null) { km = haversine(a, b) * FAKTOR_JALAN; sumber = 'perkiraan Haversine × 1,35'; }
+    W.km = Math.round(km * 1000) / 1000;
+    W.tarif = hitungTarif(W.layanan, W.km, W.draft.durasiJam);
+    const t = W.tarif;
+    $('#tarifAngka').textContent = rp(t.total);
+    $('#tarifDet').innerHTML = t.jenis === 'km'
+      ? `${rp(t.dasar)} dasar (0–${t.layanan.dasarKm} km) + ${t.kmLanjut.toFixed(2).replace('.', ',')} km × ${rp(t.layanan.perKm)}${W.data.talanganEst ? ` · talangan ±${rp(W.data.talanganEst)}` : ''}`
+      : `${t.jam} jam × ${rp(t.layanan.perJam)}`;
+    $('#tarifSumber').textContent = '📏 ' + W.km.toFixed(2).replace('.', ',') + ' km · ' + sumber;
+
+    const za = deteksiZona(a), zb = deteksiZona(b);
+    if (za.zona !== zb.zona) $('#tarifSumber').textContent += ' · lintas zona ' + za.label + ' → ' + zb.label;
+  }, 400);
+}
+
+/* ---- Langkah 4: jadwal ---- */
+function wizJadwal() {
+  $('#wizBody').innerHTML = `
+    <p class="kecil muted">Mau dijalankan kapan?</p>
+    <div class="radio2 mt2">
+      <button id="jdSekarang" type="button" class="${W.data.jadwalJenis === 'sekarang' ? 'on' : ''}">Sekarang juga</button>
+      <button id="jdJadwal" type="button" class="${W.data.jadwalJenis === 'terjadwal' ? 'on' : ''}">Terjadwal</button>
+    </div>
+    <div class="field mt2" id="wrapJadwal" ${W.data.jadwalJenis === 'terjadwal' ? '' : 'hidden'}>
+      <label>Waktu dijalankan</label><input id="jdWaktu" type="datetime-local" value="${W.data.jadwalWaktu}">
+      <p class="ket">Jam operasional ${esc(ZONA[S.zona].jam)} — di luar jam, pesanan dijalankan begitu zona buka.</p>
+    </div>`;
+  const sk = $('#jdSekarang'), jd = $('#jdJadwal');
+  const set = (jenis) => {
+    W.data.jadwalJenis = jenis;
+    sk.classList.toggle('on', jenis === 'sekarang');
+    jd.classList.toggle('on', jenis === 'terjadwal');
+    $('#wrapJadwal').hidden = jenis !== 'terjadwal';
+  };
+  sk.addEventListener('click', () => set('sekarang'));
+  jd.addEventListener('click', () => set('terjadwal'));
+  $('#jdWaktu').addEventListener('input', () => { W.data.jadwalWaktu = $('#jdWaktu').value; });
+  wizNav(() => {
+    if (W.data.jadwalJenis === 'terjadwal') {
+      const el = $('#jdWaktu');
+      if (el && el.value) W.data.jadwalWaktu = el.value;
+      if (!W.data.jadwalWaktu) return toast('Pilih waktu terjadwalnya dulu.', true);
+    }
+    W.step = 4; tampilWizard();
+  });
+}
+
+/* ---- Langkah 5: catatan + ringkasan + submit ---- */
+function wizRingkasan() {
+  const l = LAYANAN[W.layanan];
+  if (!W.tarif) hitungUlang();
+  const t = W.tarif || { total: 0 };
+  const CATATAN_CEPAT = ['Helm penumpang 2, ya', 'Barang pecah belah, hati-hati', 'Sampai depan pintu saja', 'Tolong telepon dulu sebelum jalan'];
+  $('#wizBody').innerHTML = `
+    <div class="field" style="margin-top:0"><label>Catatan untuk mitra</label>
+      <textarea id="wrCatatan" placeholder="cth: seberang warung nasi, pagar hitam…">${esc(W.data.catatan)}</textarea>
+      <div class="catatCepat">${CATATAN_CEPAT.map((c) => `<button class="miniBtn" data-cat="${esc(c)}" type="button">${esc(c)}</button>`).join('')}</div>
+    </div>
+    <div class="blok pad mt2">
+      <div class="sumBaris"><span class="k">Layanan</span><span class="v">${esc(l.nama)} — ${esc(l.sub)}</span></div>
+      <div class="sumBaris"><span class="k">Hubungi</span><span class="v">${esc(W.data.nama)} · ${esc(W.data.wa)}</span></div>
+      <div class="sumBaris"><span class="k">Jemput (A)</span><span class="v">${esc(W.data.alamatA)}</span></div>
+      <div class="sumBaris"><span class="k">Tujuan (B)</span><span class="v">${esc(W.data.alamatB)}</span></div>
+      ${W.km ? `<div class="sumBaris"><span class="k">Jarak</span><span class="v mono">${W.km.toFixed(2).replace('.', ',')} km</span></div>` : ''}
+      ${W.data.jadwalJenis === 'terjadwal' ? `<div class="sumBaris"><span class="k">Jadwal</span><span class="v">${esc(W.data.jadwalWaktu.replace('T', ' '))}</span></div>` : ''}
+      ${W.data.talanganEst ? `<div class="sumBaris"><span class="k">Talangan ±</span><span class="v mono">${rp(W.data.talanganEst)}</span></div>` : ''}
+      <div class="rincian mt2">
+        ${t.jenis === 'km' ? `<div class="baris"><span>Ongkir (${rp(t.dasar)} + ${rp(t.layanan.perKm)}/km setelah ${t.layanan.dasarKm} km)</span><b class="mono">${rp(t.total)}</b></div>` : `<div class="baris"><span>Gawei ${t.jam} jam × ${rp(t.layanan.perJam)}</span><b class="mono">${rp(t.total)}</b></div>`}
+        <div class="total"><span>Bayar via QRIS sekarang</span><b>${rp(t.total)}</b></div>
+        ${W.data.talanganEst ? `<div class="baris kecil muted"><span>+ talangan ke mitra saat barang tiba (sesuai nota)</span></div>` : ''}
+      </div>
+    </div>
+    <div class="qrisBox mt2">
+      <b>Pembayaran:</b> setelah kirim pesanan, bayar ${rp(t.total)} lewat QRIS admin ${APP_CONFIG.qrisImageUrl ? 'di bawah ini' : '(diminta lewat WA bila QRIS belum terpasang)'} lalu konfirmasi via WhatsApp — status pesanan berubah <b>Dibayar</b> dan masuk ke mitra.
+      ${APP_CONFIG.qrisImageUrl ? `<img class="qrisImg" src="${esc(qrisSrc())}" alt="QRIS" loading="lazy" onerror="this.onerror=null;this.src='${esc(qrisCadangan())}'">` : ''}
+    </div>`;
+  $$('#wizBody [data-cat]').forEach((b) => b.addEventListener('click', () => {
+    const ta = $('#wrCatatan');
+    ta.value = (ta.value ? ta.value + ', ' : '') + b.dataset.cat;
+    W.data.catatan = ta.value;
+  }));
+  $('#wrCatatan').addEventListener('input', () => { W.data.catatan = $('#wrCatatan').value; });
+
+  wizNav(async () => {
+    const btn = $('#wizLanjut');
+    btn.disabled = true; btn.textContent = 'Mengirim…';
+    const order = {
+      layanan: W.layanan, zona: S.zona,
+      nama_pemesan: W.data.nama, wa_pemesan: W.data.wa,
+      alamat_jemput: W.data.alamatA, lat_jemput: W.draft.a.lat, lng_jemput: W.draft.a.lng,
+      alamat_tujuan: W.data.alamatB, lat_tujuan: W.draft.b.lat, lng_tujuan: W.draft.b.lng,
+      jarak_km: W.km || null, tarif: W.tarif ? W.tarif.total : null,
+      talangan_est: W.data.talanganEst || 0, durasi_jam: W.layanan === 'labor' ? W.draft.durasiJam : null,
+      jadwal_jenis: W.data.jadwalJenis, jadwal_waktu: W.data.jadwalJenis === 'terjadwal' ? W.data.jadwalWaktu : '',
+      catatan: W.data.catatan
+    };
+    try {
+      let d;
+      if (gasUrl()) d = await api('createOrder', { token: S.user.token, order });
+      else d = { order_id: 'EG-DEMO-' + Math.floor(1000 + Math.random() * 9000), tarif_server: order.tarif, jarak_server: order.jarak_km };
+
+      const o = Object.assign({ order_id: d.order_id, created_at: new Date().toISOString(), status: 'menunggu_pembayaran', mitra_nama: '' }, order);
+      if (d.jarak_server) o.jarak_km = d.jarak_server;
+      if (d.tarif_server) o.tarif = d.tarif_server;
+      S.orders.unshift(o); simpanOrders();
+
+      const pesanWa = `Halo Admin EduClev Go! Pesanan baru ✅\n\nNo. order: ${o.order_id}\nLayanan: ${l.nama} (${l.sub})\nZona: ${ZONA[S.zona].nama}\nRute: ${o.alamat_jemput} → ${o.alamat_tujuan}\nJarak: ${(o.jarak_km || 0).toFixed ? o.jarak_km.toFixed(2).replace('.', ',') + ' km' : '-'}\nOngkir: ${rp(o.tarif || 0)}${o.talangan_est ? '\nTalangan ±' + rp(+o.talangan_est) : ''}\nJadwal: ${o.jadwal_jenis === 'terjadwal' ? o.jadwal_waktu.replace('T', ' ') : 'Sekarang'}\nPemesan: ${o.nama_pemesan} (${o.wa_pemesan})\n\nNomor QRIS/transfer: \n(melampirkan bukti pembayaran)`;
+      $('#wizBody').innerHTML = `
+        <div class="blok pad pusat mt2" style="background:var(--hijau-lembut);border-color:#BBF7D0">
+          <div style="font-size:34px">✅</div>
+          <h3 class="mt1">Pesanan tercatat: ${esc(o.order_id)}</h3>
+          <p class="kecil muted mt1">Tinggal bayar ${rp(o.tarif || 0)} via QRIS lalu konfirmasi ke admin lewat WhatsApp. Status bisa kamu pantau di tab Aktivitas.</p>
+        </div>
+        <a class="btn wa mt3" target="_blank" rel="noopener" href="${waLink(pesanWa)}">${IKON.wa} Konfirmasi + kirim bukti QRIS ke admin</a>
+        <button class="btn sec mt2" id="wzSelesai" type="button">Lihat di Aktivitas</button>`;
+      $('#wizFoot').innerHTML = '<button class="btn sec" id="wzBaru" type="button">Buat pesanan lain</button>';
+      $('#wzSelesai').addEventListener('click', () => { tutupWizard(); muatOrders(); pindahTab('activity'); });
+      $('#wzBaru').addEventListener('click', () => { tutupWizard(); mulaiWizard(); });
+      if (gasUrl()) muatOrders();
+      toast('Pesanan masuk ✓');
+    } catch (e) {
+      toast(e.message, true);
+      btn.disabled = false; btn.textContent = 'Kirim pesanan';
+    }
+  }, 'Kirim pesanan');
+}
+
+  </script>
+</body>
+</html>

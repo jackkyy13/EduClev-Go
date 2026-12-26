@@ -1,0 +1,31 @@
+{
+  "name": "EduClev Go",
+  "short_name": "EduClev Go",
+  "description": "Ojek, makanan, titipan, dan jasa tenaga warga — dari Pogung Juru Tengah sampai Dramaga. Dikelola tim EduClev.",
+  "lang": "id",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#1D4ED8",
+  "background_color": "#F8FAFC",
+  "categories": ["travel", "food", "utilities"],
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pesan Gandeng (ojek motor)",
+      "short_name": "Gandeng",
+      "url": "./index.html?tab=home&layanan=ride"
+    },
+    {
+      "name": "Aktivitas pesanan",
+      "short_name": "Aktivitas",
+      "url": "./index.html?tab=activity"
+    }
+  ]
+}
